@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { openMenu } from './ContextMenu';
+import { clipMenu, trackMenu, timelineMenu } from './menus';
 import { CaptionsDialog } from './CaptionsDialog';
 import * as I from './Icons';
 import { ClipBody } from './ClipView';
@@ -155,7 +157,13 @@ export function Timeline() {
         <button onClick={fit} title="Zoom to fit (Z)"><I.Fit /> Fit</button>
         <span className="zoom"><I.ZoomOut /><input type="range" min={10} max={400} value={zoom} onChange={(e) => s.setZoom(+e.target.value)} /><I.ZoomIn /></span>
       </div>
-      <div className="tl-scroll" ref={scroller} onPointerDown={() => s.select(null)}>
+      <div className="tl-scroll" ref={scroller}
+        onPointerDown={(e) => {
+          s.select(null);
+          // left-click on an empty part of a lane moves the playhead there
+          if (e.button === 0 && (e.target as HTMLElement).classList.contains('track')) s.setTime(Math.max(0, xToTime(e.clientX)));
+        }}
+        onContextMenu={(e) => openMenu(e, timelineMenu(Math.max(0, xToTime(e.clientX)), fit), fmtTime(Math.max(0, xToTime(e.clientX))))}>
         <div className="tl-inner" style={{ width: width + HEAD }}>
           <div className="ruler" onPointerDown={scrub}>
             <div className="ruler-head" />
@@ -173,7 +181,7 @@ export function Timeline() {
                 if ((m.kind === 'audio') !== (track.kind === 'audio')) return alert(`Drop ${m.kind} on a ${m.kind === 'audio' ? 'audio' : 'video'} track`);
                 s.addClip(track.id, id, Math.max(0, xToTime(e.clientX)));
               }}>
-              <div className="track-head" onPointerDown={(e) => e.stopPropagation()}>
+              <div className="track-head" onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => openMenu(e, trackMenu(track.id), track.name)}>
                 <span className="tname"><i className={'tbadge ' + track.kind}>{track.kind === 'audio' ? <I.WavePlus size={12} /> : track.name.startsWith('Captions') ? <I.Captions size={12} /> : track.name.startsWith('Text') ? <I.TextAdd size={12} /> : <I.FilmPlus size={12} />}</i>{track.name}</span>
                 <div className="tbtns">
                   {track.kind === 'video' && (
@@ -205,7 +213,9 @@ export function Timeline() {
                   <div key={c.id} className={'clip ' + (c.text ? 'text' : m?.kind ?? '') + (c.id === selectedClipId ? ' sel' : '')}
                     style={{ left: HEAD + c.start * zoom, width: Math.max(4, c.duration * zoom),
                     }}
-                    onPointerDown={(e) => startDrag(e, c, 'move')}>
+                    onPointerDown={(e) => e.button === 0 && startDrag(e, c, 'move')}
+                    onDoubleClick={(e) => { e.stopPropagation(); s.setTime(xToTime(e.clientX)); }}
+                    onContextMenu={(e) => openMenu(e, clipMenu(c.id), c.text ? c.text.content : m?.name)}>
                     {m && <ClipBody media={m} clip={c} zoom={zoom} trackHeight={track.kind === 'audio' ? 52 : 64} />}
                     <div className="h l" onPointerDown={(e) => startDrag(e, c, 'l')} />
                     <span className="clip-name">{c.text ? c.text.content : m?.name}{speedOf(c) !== 1 ? `  ${speedOf(c)}×` : ''}</span>

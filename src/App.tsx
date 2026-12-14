@@ -1,3 +1,4 @@
+import { ContextMenuHost } from './components/ContextMenu';
 import { useEffect } from 'react';
 import { useEditor } from './store';
 import { loadLastProject, saveProject } from './lib/storage';
@@ -61,6 +62,7 @@ export default function App() {
         <Inspector />
       </div>
       <Timeline />
+      <ContextMenuHost />
     </div>
   );
 }

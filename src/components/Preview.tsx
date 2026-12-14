@@ -5,6 +5,8 @@ import { RESOLUTIONS } from '../types';
 import { StageOverlay } from './StageOverlay';
 import * as I from './Icons';
 import { Transport } from './Transport';
+import { openMenu } from './ContextMenu';
+import { clipMenu, previewMenu } from './menus';
 
 export function Preview() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -52,6 +54,27 @@ export function Preview() {
     return () => el.removeEventListener('wheel', onWheel);
   });
 
+  function onMenu(e: React.MouseEvent) {
+    if (stage && eng) {
+      const b = stage.getBoundingClientRect(), k = b.width / W;
+      const p = { x: (e.clientX - b.left) / k, y: (e.clientY - b.top) / k };
+      const hit = [...eng.rects].reverse().find((r) => Math.abs(p.x - r.cx) <= r.w / 2 && Math.abs(p.y - r.cy) <= r.h / 2);
+      if (hit) return openMenu(e, clipMenu(hit.clipId));
+    }
+    openMenu(e, previewMenu({
+      fit: fitView,
+      zoom: (z) => setView({ z, x: 0, y: 0 }),
+      snapshot: () => canvas.current?.toBlob((blob) => {
+        if (!blob) return;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${useEditor.getState().project.name || 'frame'}-${useEditor.getState().time.toFixed(2)}s.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }, 'image/png'),
+    }), 'Preview');
+  }
+
   // pan: middle-drag anywhere, or left-drag on the empty area around the frame
   function pan(e: React.PointerEvent) {
     if (e.button === 1 || (e.button === 0 && e.target === e.currentTarget)) {
@@ -93,7 +116,7 @@ export function Preview() {
     <section className={'preview' + (playing ? ' is-playing' : '')}>
       <div className="ambient" />
       <div className={'stage-wrap' + (view.z !== 1 || view.x || view.y ? ' moved' : '')} ref={wrap} onPointerDown={pan}
-        onDoubleClick={(e) => e.target === e.currentTarget && fitView()} onAuxClick={(e) => e.button === 1 && e.preventDefault()}>
+        onDoubleClick={(e) => e.target === e.currentTarget && fitView()} onAuxClick={(e) => e.button === 1 && e.preventDefault()} onContextMenu={onMenu}>
         <div className="stage" ref={setStage} style={{ aspectRatio: `${W} / ${H}`, ['--r' as string]: W / H, transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
           <canvas ref={canvas} className="layer" width={W} height={H} />
           <StageOverlay engine={eng} outW={W} stage={stage} />

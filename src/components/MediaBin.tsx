@@ -4,6 +4,8 @@ import { importFile } from '../lib/media';
 import { deleteMediaBlob } from '../lib/storage';
 import { fmtTime } from '../lib/format';
 import * as I from './Icons';
+import { openMenu } from './ContextMenu';
+import { mediaMenu } from './menus';
 
 export function MediaBin() {
   const media = useEditor((s) => s.project.media);
@@ -51,7 +53,9 @@ export function MediaBin() {
       <div className="media-grid">
         {media.map((m) => (
           <div key={m.id} className="media-item" draggable
-            onDragStart={(e) => e.dataTransfer.setData('clipsy/media', m.id)} title={m.name}>
+            onDragStart={(e) => e.dataTransfer.setData('clipsy/media', m.id)} title={m.name + ' — double-click to add at the playhead'}
+            onContextMenu={(e) => openMenu(e, mediaMenu(m), m.name)}
+            onDoubleClick={() => { const add = mediaMenu(m)[0]; if (add !== '-' && !add.disabled) add.onClick(); }}>
             <div className={'thumb k-' + m.kind}
               onPointerMove={(e) => {
                 if (!m.frames?.length) return;
@@ -65,7 +69,7 @@ export function MediaBin() {
               {m.frames?.length ? <i className="scrub" /> : null}
               {m.thumb ? <img src={m.thumb} alt="" /> : <span className="icon">{m.kind === 'audio' ? <I.AudioNote /> : <I.ImageIcon />}</span>}
               <span className="dur">{fmtTime(m.duration)}</span>
-              <button className="x" onClick={() => { removeMedia(m.id); deleteMediaBlob(m.id); }} title="Remove from project"><I.Close size={12} /></button>
+              <button className="x" data-remove={m.id} onClick={() => { removeMedia(m.id); deleteMediaBlob(m.id); }} title="Remove from project"><I.Close size={12} /></button>
             </div>
             <div className="name">{m.name}</div>
           </div>

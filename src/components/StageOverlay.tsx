@@ -80,7 +80,8 @@ export function StageOverlay({ engine, outW, stage }: { engine: Engine | null; o
   }
 
   return (
-    <div className="overlay" onPointerDown={pickAt}>
+    <div className="overlay" onPointerDown={(e) => e.button === 0 && pickAt(e)}
+      onDoubleClick={() => { const t = document.querySelector<HTMLTextAreaElement>('.inspector textarea'); t?.focus(); t?.select(); }}>
       {rect && (
         <div className="selbox" onPointerDown={(e) => drag(e, 'move')}
           style={{ left: (rect.cx - rect.w / 2) * k, top: (rect.cy - rect.h / 2) * k, width: rect.w * k, height: rect.h * k, transform: `rotate(${rect.rotation}deg)` }}>
