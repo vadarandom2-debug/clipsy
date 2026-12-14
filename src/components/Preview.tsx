@@ -75,6 +75,36 @@ export function Preview() {
     }), 'Preview');
   }
 
+  // two-finger pinch + pan on touch screens
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ d: number; cx: number; cy: number } | null>(null);
+  function touchDown(e: React.PointerEvent) {
+    if (e.pointerType !== 'touch') return;
+    touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.current.size === 2) {
+      e.stopPropagation(); // don't let the second finger grab a clip
+      dispatchEvent(new PointerEvent('pointerup')); // and end the first finger's drag
+      const [a, b] = [...touches.current.values()];
+      pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+    }
+  }
+  function touchMove(e: React.PointerEvent) {
+    if (!touches.current.has(e.pointerId)) return;
+    touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const p = pinch.current;
+    if (!p || touches.current.size !== 2) return;
+    const [a, b] = [...touches.current.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    const v = viewRef.current;
+    setView({ ...v, x: v.x + cx - p.cx, y: v.y + cy - p.cy });
+    zoomAt(d / p.d, cx, cy);
+    pinch.current = { d, cx, cy };
+  }
+  function touchUp(e: React.PointerEvent) {
+    touches.current.delete(e.pointerId);
+    if (touches.current.size < 2) pinch.current = null;
+  }
+
   // pan: middle-drag anywhere, or left-drag on the empty area around the frame
   function pan(e: React.PointerEvent) {
     if (e.button === 1 || (e.button === 0 && e.target === e.currentTarget)) {
@@ -116,7 +146,8 @@ export function Preview() {
     <section className={'preview' + (playing ? ' is-playing' : '')}>
       <div className="ambient" />
       <div className={'stage-wrap' + (view.z !== 1 || view.x || view.y ? ' moved' : '')} ref={wrap} onPointerDown={pan}
-        onDoubleClick={(e) => e.target === e.currentTarget && fitView()} onAuxClick={(e) => e.button === 1 && e.preventDefault()} onContextMenu={onMenu}>
+        onDoubleClick={(e) => e.target === e.currentTarget && fitView()} onAuxClick={(e) => e.button === 1 && e.preventDefault()} onContextMenu={onMenu}
+        onPointerDownCapture={touchDown} onPointerMoveCapture={touchMove} onPointerUpCapture={touchUp} onPointerCancelCapture={touchUp}>
         <div className="stage" ref={setStage} style={{ aspectRatio: `${W} / ${H}`, ['--r' as string]: W / H, transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
           <canvas ref={canvas} className="layer" width={W} height={H} />
           <StageOverlay engine={eng} outW={W} stage={stage} />

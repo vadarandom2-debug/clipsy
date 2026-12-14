@@ -19,6 +19,37 @@ export function ContextMenuHost() {
   const box = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   push = setM;
+  useEffect(() => {
+    let timer = 0, sx = 0, sy = 0;
+    const cancel = () => clearTimeout(timer);
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return;
+      cancel();
+      sx = e.clientX; sy = e.clientY;
+      const target = e.target as Element;
+      timer = window.setTimeout(() => {
+        navigator.vibrate?.(12);
+        dispatchEvent(new PointerEvent('pointerup')); // end any drag the touch started
+        target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: sx, clientY: sy }));
+      }, 520);
+    };
+    const move = (e: PointerEvent) => { if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); };
+    addEventListener('pointerdown', down, true);
+    addEventListener('pointermove', move, true);
+    addEventListener('pointerup', cancel, true);
+    addEventListener('pointercancel', cancel, true);
+    // Android also fires its own contextmenu on long-press; ours already handled it
+    const native = (e: Event) => {
+      // the browser's own long-press menu: swallow it, our timer opens ours instead
+      if (e.isTrusted && matchMedia('(pointer: coarse)').matches) { e.preventDefault(); e.stopPropagation(); }
+    };
+    addEventListener('contextmenu', native, true);
+    return () => {
+      removeEventListener('pointerdown', down, true); removeEventListener('pointermove', move, true);
+      removeEventListener('pointerup', cancel, true); removeEventListener('pointercancel', cancel, true);
+      removeEventListener('contextmenu', native, true);
+    };
+  }, []);
   useLayoutEffect(() => {
     if (!m || !box.current) return;
     const r = box.current.getBoundingClientRect();

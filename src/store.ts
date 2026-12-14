@@ -29,6 +29,8 @@ interface State {
   saveState: 'saved' | 'saving';
   savedAt: number;
   projectsOpen: boolean;
+  sheet: 'media' | 'edit' | null; // phone bottom sheets
+  setSheet: (v: 'media' | 'edit' | null) => void;
   setProjectsOpen: (v: boolean) => void;
   loop: boolean;
   setCaptionsOpen: (v: boolean) => void;
@@ -105,6 +107,8 @@ export const useEditor = create<State>()(
       saveState: 'saved',
       savedAt: Date.now(),
       projectsOpen: false,
+      sheet: null,
+      setSheet: (v) => set((s) => void (s.sheet = v)),
       setProjectsOpen: (v) => set((s) => void (s.projectsOpen = v)),
       loop: false,
       setCaptionsOpen: (v) => set((s) => void (s.captionsOpen = v)),

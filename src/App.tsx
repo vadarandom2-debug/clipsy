@@ -1,3 +1,4 @@
+import { MobileBar } from './components/MobileBar';
 import { ProjectsHost } from './components/Projects';
 import { Toasts, toast } from './components/Toast';
 import { ContextMenuHost } from './components/ContextMenu';
@@ -70,6 +71,7 @@ export default function App() {
         <Inspector />
       </div>
       <Timeline />
+      <MobileBar />
       <ContextMenuHost />
       <ProjectsHost />
       <Toasts />

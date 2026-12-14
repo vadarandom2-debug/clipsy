@@ -10,7 +10,9 @@ import { useEditor, projectDuration, findClip } from '../store';
 import { fmtTime } from '../lib/format';
 import { ANIMS, type AnimType, type Clip, type Project } from '../types';
 
-const HEAD = 184; // track header width
+// track header width: slimmer on phones (keep in step with --head in theme.css)
+const narrowMq = matchMedia('(max-width: 760px), (max-height: 500px)');
+let HEAD = narrowMq.matches ? 92 : 184;
 
 function snapPoints(p: Project, exclude: string, time: number) {
   const pts = [0, time];
@@ -27,6 +29,12 @@ export function Timeline() {
   const { project, zoom, time, playing, selectedClipId } = s;
   const scroller = useRef<HTMLDivElement>(null);
   const [captioning, setCaptioning] = useState(false);
+  const [, rerender] = useState(0);
+  useEffect(() => {
+    const on = () => { HEAD = narrowMq.matches ? 92 : 184; rerender((n) => n + 1); };
+    narrowMq.addEventListener('change', on);
+    return () => narrowMq.removeEventListener('change', on);
+  }, []);
   const [cut, setCut] = useState<{ a: string; b: string; x: number; y: number } | null>(null);
   const total = Math.max(projectDuration(project) + 10, 30);
   const width = total * zoom;

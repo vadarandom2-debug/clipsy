@@ -69,6 +69,7 @@ export function MediaBin() {
               {m.frames?.length ? <i className="scrub" /> : null}
               {m.thumb ? <img src={m.thumb} alt="" /> : <span className="icon">{m.kind === 'audio' ? <I.AudioNote /> : <I.ImageIcon />}</span>}
               <span className="dur">{fmtTime(m.duration)}</span>
+              <button className="add" title="Add at the playhead" onClick={(e) => { e.stopPropagation(); const add = mediaMenu(m)[0]; if (add !== '-' && !add.disabled) { add.onClick(); useEditor.getState().setSheet(null); } }}>+</button>
               <button className="x" data-remove={m.id} onClick={() => { removeMedia(m.id); deleteMediaBlob(m.id); }} title="Remove from project"><I.Close size={12} /></button>
             </div>
             <div className="name">{m.name}</div>
