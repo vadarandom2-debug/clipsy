@@ -5,6 +5,7 @@ import { mixdown } from '../engine/mixdown';
 import { CAPTION_STYLES, LANGUAGES, MODELS, TELUGU_FONT, toCaptions, type Caption } from '../captions/captions';
 import type { WorkerOut } from '../captions/whisper.worker';
 import { fmtTime } from '../lib/format';
+import * as I from './Icons';
 
 type Phase =
   | { kind: 'setup' }
@@ -68,7 +69,7 @@ export function CaptionsDialog({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal-bg" onPointerDown={(e) => e.target === e.currentTarget && !working && onClose()}>
       <div className="modal">
-        <div className="modal-head"><b>Auto captions</b>{!working && <button className="x" onClick={onClose}>×</button>}</div>
+        <div className="modal-head"><b className="mh"><I.Captions size={20} /> Auto captions</b>{!working && <button className="x" onClick={onClose}><I.Close /></button>}</div>
 
         {phase.kind === 'setup' && (
           <>
@@ -97,7 +98,7 @@ export function CaptionsDialog({ onClose }: { onClose: () => void }) {
             {hasCaptions && <div className="summary">This replaces the existing Captions track.</div>}
             <div className="modal-foot">
               <button onClick={onClose}>Cancel</button>
-              <button className="primary" onClick={run}>Generate captions</button>
+              <button className="primary" onClick={run}><I.Magic /> Generate captions</button>
             </div>
           </>
         )}

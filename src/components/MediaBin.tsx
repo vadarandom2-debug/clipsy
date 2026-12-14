@@ -3,6 +3,7 @@ import { useEditor } from '../store';
 import { importFile } from '../lib/media';
 import { deleteMediaBlob } from '../lib/storage';
 import { fmtTime } from '../lib/format';
+import * as I from './Icons';
 
 export function MediaBin() {
   const media = useEditor((s) => s.project.media);
@@ -35,14 +36,16 @@ export function MediaBin() {
     >
       <div className="panel-head">
         <span>Media</span>
-        <button onClick={() => input.current?.click()}>+ Import</button>
+        <button onClick={() => input.current?.click()} className="accent-btn"><I.Import /> Import</button>
         <input ref={input} type="file" multiple hidden accept="video/*,audio/*,image/*"
           onChange={(e) => { handle(e.target.files); e.target.value = ''; }} />
       </div>
       {busy > 0 && <div className="hint">Importing {busy}…</div>}
       {!media.length && !busy && (
         <div className="empty" onClick={() => input.current?.click()}>
-          Drop videos, audio or images here
+          <I.Import size={30} />
+          <b>Drop videos, audio or images</b>
+          <span>or click to browse</span>
         </div>
       )}
       <div className="media-grid">
@@ -50,9 +53,9 @@ export function MediaBin() {
           <div key={m.id} className="media-item" draggable
             onDragStart={(e) => e.dataTransfer.setData('clipsy/media', m.id)} title={m.name}>
             <div className="thumb">
-              {m.thumb ? <img src={m.thumb} alt="" /> : <span className="icon">{m.kind === 'audio' ? '♪' : '▣'}</span>}
+              {m.thumb ? <img src={m.thumb} alt="" /> : <span className="icon">{m.kind === 'audio' ? <I.AudioNote /> : <I.ImageIcon />}</span>}
               <span className="dur">{fmtTime(m.duration)}</span>
-              <button className="x" onClick={() => { removeMedia(m.id); deleteMediaBlob(m.id); }}>×</button>
+              <button className="x" onClick={() => { removeMedia(m.id); deleteMediaBlob(m.id); }} title="Remove from project"><I.Close size={12} /></button>
             </div>
             <div className="name">{m.name}</div>
           </div>

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { CaptionsDialog } from './CaptionsDialog';
+import * as I from './Icons';
 import { ClipBody } from './ClipView';
 import { isStill, maxDuration, speedOf } from '../lib/clip';
 import { useEditor, projectDuration, findClip } from '../store';
 import { fmtTime } from '../lib/format';
 import type { Clip, Project } from '../types';
 
-const HEAD = 150; // track header width
+const HEAD = 184; // track header width
 
 function snapPoints(p: Project, exclude: string, time: number) {
   const pts = [0, time];
@@ -118,20 +119,20 @@ export function Timeline() {
   return (
     <section className="timeline">
       <div className="tl-toolbar">
-        <button onClick={() => s.setPlaying(!playing)} className="play">{playing ? '❚❚' : '▶'}</button>
+        <button onClick={() => s.setPlaying(!playing)} className="play" title={playing ? 'Pause (Space)' : 'Play (Space)'}>{playing ? <I.Pause size={20} /> : <I.Play size={20} />}</button>
         <span className="tc">{fmtTime(time)} / {fmtTime(projectDuration(project))}</span>
-        <button onClick={s.splitAtPlayhead} title="Split (S)">✂ Split</button>
-        <button onClick={s.deleteSelected} disabled={!selectedClipId} title="Delete (⌫)">🗑 Delete</button>
-        <button onClick={s.rippleDelete} disabled={!selectedClipId} title="Ripple delete: remove and close the gap (⇧⌫)">⇤ Ripple</button>
-        <button onClick={s.duplicateSelected} disabled={!selectedClipId} title="Duplicate (⌘D)">⧉ Duplicate</button>
+        <button onClick={s.splitAtPlayhead} title="Split (S)"><I.Scissors /> Split</button>
+        <button onClick={s.deleteSelected} disabled={!selectedClipId} title="Delete (⌫)"><I.Trash /> Delete</button>
+        <button onClick={s.rippleDelete} disabled={!selectedClipId} title="Ripple delete: remove and close the gap (⇧⌫)"><I.Ripple /> Ripple</button>
+        <button onClick={s.duplicateSelected} disabled={!selectedClipId} title="Duplicate (⌘D)"><I.Duplicate /> Duplicate</button>
         <div className="spacer" />
-        <button onClick={s.addText} title="Add text (T)">T+ Text</button>
-        <button onClick={() => setCaptioning(true)} title="Generate subtitles from speech">💬 Captions</button>
+        <button onClick={s.addText} title="Add text (T)"><I.TextAdd /> Text</button>
+        <button onClick={() => setCaptioning(true)} title="Generate subtitles from speech" className="accent-btn"><I.Captions /> Captions</button>
         {captioning && <CaptionsDialog onClose={() => setCaptioning(false)} />}
-        <button onClick={() => s.addTrack('video')}>+ Video track</button>
-        <button onClick={() => s.addTrack('audio')}>+ Audio track</button>
-        <button onClick={fit} title="Zoom to fit (Z)">⤢ Fit</button>
-        <span className="zoom">−<input type="range" min={10} max={400} value={zoom} onChange={(e) => s.setZoom(+e.target.value)} />+</span>
+        <button onClick={() => s.addTrack('video')} title="Add video track"><I.FilmPlus /> Video</button>
+        <button onClick={() => s.addTrack('audio')} title="Add audio track"><I.WavePlus /> Audio</button>
+        <button onClick={fit} title="Zoom to fit (Z)"><I.Fit /> Fit</button>
+        <span className="zoom"><I.ZoomOut /><input type="range" min={10} max={400} value={zoom} onChange={(e) => s.setZoom(+e.target.value)} /><I.ZoomIn /></span>
       </div>
       <div className="tl-scroll" ref={scroller} onPointerDown={() => s.select(null)}>
         <div className="tl-inner" style={{ width: width + HEAD }}>
@@ -155,12 +156,12 @@ export function Timeline() {
                 <span className="tname">{track.name}</span>
                 <div className="tbtns">
                   {track.kind === 'video' && (
-                    <button className={track.hidden ? 'on' : ''} title={track.hidden ? 'Show track' : 'Hide track'} onClick={() => s.toggleTrack(track.id, 'hidden')}>{track.hidden ? '◌' : '◉'}</button>
+                    <button className={track.hidden ? 'on' : ''} title={track.hidden ? 'Show track' : 'Hide track'} onClick={() => s.toggleTrack(track.id, 'hidden')}>{track.hidden ? <I.EyeOff /> : <I.Eye />}</button>
                   )}
-                  <button className={track.muted ? 'on' : ''} title={track.muted ? 'Unmute' : 'Mute'} onClick={() => s.toggleTrack(track.id, 'muted')}>{track.muted ? '🔇' : '🔊'}</button>
-                  <button className={track.locked ? 'on' : ''} title={track.locked ? 'Unlock' : 'Lock'} onClick={() => s.toggleTrack(track.id, 'locked')}>{track.locked ? '🔒' : '🔓'}</button>
+                  <button className={track.muted ? 'on' : ''} title={track.muted ? 'Unmute' : 'Mute'} onClick={() => s.toggleTrack(track.id, 'muted')}>{track.muted ? <I.SpeakerOff /> : <I.Speaker />}</button>
+                  <button className={track.locked ? 'on' : ''} title={track.locked ? 'Unlock' : 'Lock'} onClick={() => s.toggleTrack(track.id, 'locked')}>{track.locked ? <I.Lock /> : <I.Unlock />}</button>
                   {project.tracks.filter((t) => t.kind === track.kind).length > 1 && (
-                    <button title="Delete track" onClick={() => (!track.clips.length || confirm(`Delete ${track.name} and its clips?`)) && s.deleteTrack(track.id)}>×</button>
+                    <button title="Delete track" onClick={() => (!track.clips.length || confirm(`Delete ${track.name} and its clips?`)) && s.deleteTrack(track.id)}><I.Close /></button>
                   )}
                 </div>
               </div>
@@ -173,7 +174,7 @@ export function Timeline() {
                     onPointerDown={(e) => startDrag(e, c, 'move')}>
                     {m && <ClipBody media={m} clip={c} zoom={zoom} trackHeight={track.kind === 'audio' ? 52 : 64} />}
                     <div className="h l" onPointerDown={(e) => startDrag(e, c, 'l')} />
-                    <span className="clip-name">{c.text ? 'T  ' + c.text.content : m?.name}{speedOf(c) !== 1 ? `  ${speedOf(c)}×` : ''}</span>
+                    <span className="clip-name">{c.text ? c.text.content : m?.name}{speedOf(c) !== 1 ? `  ${speedOf(c)}×` : ''}</span>
                     <div className="h r" onPointerDown={(e) => startDrag(e, c, 'r')} />
                   </div>
                 );

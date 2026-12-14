@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useEditor, findClip } from '../store';
 import { DEFAULT_FILTER, DEFAULT_TRANSFORM, FILTER_PRESETS, type Clip, type Filter, type TextStyle, type Transform } from '../types';
 import { isStill, maxDuration, speedOf } from '../lib/clip';
+import * as I from './Icons';
 
 const FONTS = [
   ['Inter, "Anek Telugu", system-ui, sans-serif', 'Sans'],
@@ -33,10 +34,10 @@ function Slider({ label, value, min, max, step = 0.01, fmt, onChange }: {
   );
 }
 
-function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+function Section({ title, icon, children, action }: { title: string; icon?: ReactNode; children: ReactNode; action?: ReactNode }) {
   return (
     <div className="section">
-      <div className="section-head"><span>{title}</span>{action}</div>
+      <div className="section-head"><span>{icon}{title}</span>{action}</div>
       {children}
     </div>
   );
@@ -53,7 +54,11 @@ export function Inspector() {
     return (
       <aside className="panel inspector">
         <div className="panel-head"><span>Properties</span></div>
-        <div className="hint">Select a clip on the timeline, or press <b>T</b> to add text.</div>
+        <div className="empty-insp">
+          <I.Clapper />
+          <b>Nothing selected</b>
+          <span>Click a clip on the timeline or in the preview, or press <kbd>T</kbd> to add text.</span>
+        </div>
       </aside>
     );
   }
@@ -80,7 +85,7 @@ export function Inspector() {
         <div className="meta">{clip.text ? 'text' : m?.kind}{m?.width ? ` · ${m.width}×${m.height}` : ''} · {track.name} · {sec(clip.duration)}</div>
 
         {clip.text && (
-          <Section title="Text">
+          <Section title="Text" icon={<I.SecText />}>
             <textarea value={clip.text.content} rows={2} onFocus={checkpoint} onChange={(e) => setText({ content: e.target.value })} />
             <div className="row">
               <select value={clip.text.font} onChange={(e) => { checkpoint(); setText({ font: e.target.value }); }}>
@@ -110,7 +115,7 @@ export function Inspector() {
         )}
 
         {visual && (
-          <Section title="Transform" action={<button className="link" onClick={() => { checkpoint(); live(clip.id, { transform: undefined }); }}>Reset</button>}>
+          <Section title="Transform" icon={<I.SecTransform />} action={<button className="link" onClick={() => { checkpoint(); live(clip.id, { transform: undefined }); }}>Reset</button>}>
             <Slider label="Scale" value={t.scale} min={0.1} max={4} fmt={pct} onChange={(v) => setT({ scale: v })} />
             <Slider label="X" value={t.x} min={-1920} max={1920} step={1} fmt={(v) => v + 'px'} onChange={(v) => setT({ x: v })} />
             <Slider label="Y" value={t.y} min={-1920} max={1920} step={1} fmt={(v) => v + 'px'} onChange={(v) => setT({ y: v })} />
@@ -120,7 +125,7 @@ export function Inspector() {
         )}
 
         {!isStill(clip, m) && (
-          <Section title="Speed">
+          <Section title="Speed" icon={<I.SecSpeed />}>
             <div className="seg">
               {[0.5, 1, 1.5, 2, 3].map((v) => (
                 <button key={v} className={sp === v ? 'on' : ''} onClick={() => { checkpoint(); setSpeed(v); }}>{v}×</button>
@@ -131,18 +136,18 @@ export function Inspector() {
         )}
 
         {hasAudio && (
-          <Section title="Audio">
+          <Section title="Audio" icon={<I.SecAudio />}>
             <Slider label="Volume" value={clip.volume ?? 1} min={0} max={2} fmt={pct} onChange={(v) => live(clip.id, { volume: v })} />
           </Section>
         )}
 
-        <Section title="Fade">
+        <Section title="Fade" icon={<I.SecFade />}>
           <Slider label="Fade in" value={clip.fadeIn ?? 0} min={0} max={Math.min(5, clip.duration / 2)} step={0.1} fmt={sec} onChange={(v) => live(clip.id, { fadeIn: v })} />
           <Slider label="Fade out" value={clip.fadeOut ?? 0} min={0} max={Math.min(5, clip.duration / 2)} step={0.1} fmt={sec} onChange={(v) => live(clip.id, { fadeOut: v })} />
         </Section>
 
         {visual && (
-          <Section title="Color">
+          <Section title="Color" icon={<I.SecColor />}>
             <div className="presets">
               {Object.entries(FILTER_PRESETS).map(([name, p]) => (
                 <button key={name} className={JSON.stringify(p) === JSON.stringify(flt) ? 'on' : ''}
@@ -156,7 +161,7 @@ export function Inspector() {
           </Section>
         )}
 
-        <Section title="Timing">
+        <Section title="Timing" icon={<I.SecTiming />}>
           <Slider label="Duration" value={clip.duration} min={0.1} max={Math.max(clip.duration, Math.min(60, maxDuration(clip, m)))} step={0.1} fmt={sec}
             onChange={(v) => live(clip.id, { duration: Math.min(v, maxDuration(clip, m)) })} />
         </Section>

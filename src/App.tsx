@@ -6,6 +6,7 @@ import { MediaBin } from './components/MediaBin';
 import { Preview } from './components/Preview';
 import { Inspector } from './components/Inspector';
 import { Timeline } from './components/Timeline';
+import { IconDefs } from './components/Icons';
 
 function useAutosave() {
   useEffect(() => {
@@ -52,6 +53,7 @@ export default function App() {
   useShortcuts();
   return (
     <div className="app">
+      <IconDefs />
       <TopBar />
       <div className="main">
         <MediaBin />

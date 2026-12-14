@@ -46,16 +46,33 @@
     section { padding: 90px 0 20px; }
     h2 { font-size: 38px; letter-spacing: -1.2px; text-align:center; margin: 0 0 12px; }
     .sub { text-align:center; color: var(--dim); margin: 0 0 44px; }
-    .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
     .card { background: var(--panel); border:1px solid var(--line); border-radius: 16px; padding: 24px; }
-    .card .ic { font-size: 26px; margin-bottom: 12px; }
+    .card .ic { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 16px; color: #d9dcff;
+      background: linear-gradient(135deg, #ff4d8d1f, #8b6cff1f); border: 1px solid #ff4d8d33; transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
+    .card { transition: border-color .3s, transform .3s; }
+    .card:hover { border-color: #ff4d8d55; transform: translateY(-3px); }
+    .card:hover .ic { transform: rotate(-6deg) scale(1.08); }
+    .lic * { transform-box: fill-box; transform-origin: center; }
+    .card:hover .w { animation: eq .6s ease-in-out infinite alternate; }
+    .card:hover .w2 { animation-delay: .15s; } .card:hover .w3 { animation-delay: .3s; } .card:hover .w4 { animation-delay: .45s; }
+    .card:hover .caret { animation: blink .8s steps(1) infinite; }
+    .card:hover .flame { animation: flick .25s ease-in-out infinite alternate; transform-origin: top center; }
+    @keyframes eq { from { transform: scaleY(.45); } to { transform: scaleY(1.15); } }
+    @keyframes blink { 50% { opacity: .1; } }
+    @keyframes flick { from { transform: scaleY(.8); } to { transform: scaleY(1.25); } }
+    .privacy li .lic { flex: none; color: #d9dcff; margin-top: 1px; }
+    .lock .lic { color: #cfd2f5; filter: drop-shadow(0 10px 40px #8b6cff66); }
+    .btn svg { margin-left: 2px; }
     .card h3 { margin: 0 0 8px; font-size: 18px; }
     .card p { margin: 0; color: var(--dim); line-height: 1.55; font-size: 15px; }
     .privacy { display:grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items:center; }
     .privacy ul { list-style:none; padding:0; margin:0; display:grid; gap: 14px; }
     .privacy li { display:flex; gap: 12px; color: var(--dim); line-height:1.5; }
     .privacy li b { color: var(--text); }
-    .lock { aspect-ratio: 1.3; border-radius: 20px; border:1px solid var(--line); display:grid; place-items:center; font-size: 90px;
+    .lock { aspect-ratio: 1.3; border-radius: 20px; border:1px solid var(--line); display:grid; place-items:center;
       background: radial-gradient(circle at 50% 40%, #7c5cff30, transparent 60%), var(--panel); }
     .keys { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 10px; }
     .keys div { display:flex; justify-content:space-between; padding: 12px 16px; background: var(--panel); border:1px solid var(--line); border-radius: 10px; color: var(--dim); }
@@ -66,6 +83,10 @@
   </style>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="2" y1="2" x2="22" y2="22"><stop offset="0" stop-color="#ff4d8d"/><stop offset="1" stop-color="#8b6cff"/></linearGradient>
+    <linearGradient id="lf" gradientUnits="userSpaceOnUse" x1="12" y1="16" x2="12" y2="22"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#ff4d8d"/></linearGradient>
+  </defs></svg>
   <div class="wrap">
     <nav>
       <a class="brand" href="./"><img src="favicon.svg" alt="" /> Clipsy</a>
@@ -77,7 +98,7 @@
       <h1>Edit videos <span>right in your browser</span></h1>
       <p class="lead">Clipsy is a fast, simple video editor. Cut clips, add text and auto captions, fix colours and export MP4 — and your videos never leave your computer.</p>
       <div class="ctas">
-        <a class="btn primary" href="editor">Start editing — it's free ▶</a>
+        <a class="btn primary" href="editor">Start editing — it's free <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.4-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z" fill="#fff"/></svg></a>
         <a class="btn ghost" href="#features">See what it can do</a>
       </div>
 
@@ -103,12 +124,12 @@
       <h2>Everything you need to make a great video</h2>
       <p class="sub">No installs, no watermarks, no account.</p>
       <div class="grid">
-        <div class="card"><div class="ic">✂️</div><h3>Simple timeline</h3><p>Drag clips in, trim, split, ripple-delete and snap. Stack as many video and audio tracks as you like.</p></div>
-        <div class="card"><div class="ic">💬</div><h3>Auto captions</h3><p>Turn speech into subtitles in one click. Works in English, Telugu, Hindi and many more languages.</p></div>
-        <div class="card"><div class="ic">🔤</div><h3>Text that pops</h3><p>Titles with outlines or boxes. Move, scale and rotate them right on the video.</p></div>
-        <div class="card"><div class="ic">🎨</div><h3>Colour & speed</h3><p>Vivid, Warm, B&amp;W and more. Brightness, contrast, warmth, plus slow-mo and fast-forward.</p></div>
-        <div class="card"><div class="ic">📱</div><h3>Any shape</h3><p>16:9 for YouTube, 9:16 for Reels and Shorts, 1:1 for posts. Switch any time.</p></div>
-        <div class="card"><div class="ic">⚡</div><h3>MP4 up to 4K</h3><p>Export at 720p, 1080p or 4K and 24–60 fps, with your music and voice mixed in.</p></div>
+        <div class="card"><div class="ic"><svg class="lic" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6.5" r="2.7"/><circle cx="6" cy="17.5" r="2.7"/><path d="M8.2 8.2 20 18"/><path d="M8.2 15.8 20 6" stroke="url(#lg)" stroke-width="2"/></svg></div><h3>Simple timeline</h3><p>Drag clips in, trim, split, ripple-delete and snap. Stack as many video and audio tracks as you like.</p></div>
+        <div class="card"><div class="ic"><svg class="lic" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4h15A2.5 2.5 0 0 1 22 6.5v8.5a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5v-3.5h-2A2.5 2.5 0 0 1 2 15V6.5A2.5 2.5 0 0 1 4.5 4z"/><g stroke="url(#lg)" stroke-width="2"><path class="w w1" d="M7 9.5v3"/><path class="w w2" d="M10.3 8v6"/><path class="w w3" d="M13.7 9v4"/><path class="w w4" d="M17 10v2"/></g></svg></div><h3>Auto captions</h3><p>Turn speech into subtitles in one click. Works in English, Telugu, Hindi and many more languages.</p></div>
+        <div class="card"><div class="ic"><svg class="lic" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6V4.5h11V6M9.5 4.5V19M7.5 19h4"/><path class="caret" d="M18.5 9v11" stroke="url(#lg)" stroke-width="2.2"/></svg></div><h3>Text that pops</h3><p>Titles with outlines or boxes. Move, scale and rotate them right on the video.</p></div>
+        <div class="card"><div class="ic"><svg class="lic" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2s6 6.3 6 10.6a6 6 0 0 1-12 0C6 9.5 12 3.2 12 3.2z"/><path d="M12 20a6 6 0 0 0 6-6.2H6A6 6 0 0 0 12 20z" fill="url(#lg)" stroke="none"/></svg></div><h3>Colour & speed</h3><p>Vivid, Warm, B&amp;W and more. Brightness, contrast, warmth, plus slow-mo and fast-forward.</p></div>
+        <div class="card"><div class="ic"><svg class="lic" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="10" height="6.5" rx="1.5"/><rect x="15" y="3" width="6" height="11" rx="1.5" stroke="url(#lg)" stroke-width="2"/><rect x="5" y="15" width="7" height="7" rx="1.5"/></svg></div><h3>Any shape</h3><p>16:9 for YouTube, 9:16 for Reels and Shorts, 1:1 for posts. Switch any time.</p></div>
+        <div class="card"><div class="ic"><svg class="lic" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c3.2 2.3 4.6 5.6 4.3 9.8L14.5 15h-5l-1.8-2.7c-.3-4.2 1.1-7.5 4.3-9.8z"/><circle cx="12" cy="9" r="1.7" fill="url(#lg)" stroke="none"/><path d="M7.7 12.3 5 14.5l.6 3 3.6-2.5M16.3 12.3l2.7 2.2-.6 3-3.6-2.5"/><path class="flame" d="M10.2 16.5c0 2 .8 3.6 1.8 5 1-1.4 1.8-3 1.8-5z" fill="url(#lf)" stroke="none"/></svg></div><h3>MP4 up to 4K</h3><p>Export at 720p, 1080p or 4K and 24–60 fps, with your music and voice mixed in.</p></div>
       </div>
     </section>
 
@@ -117,12 +138,12 @@
         <div>
           <h2 style="text-align:left">Your videos stay yours</h2>
           <ul>
-            <li>🔒 <span><b>No uploads.</b> Editing, captions and export all run on your own computer.</span></li>
-            <li>💾 <span><b>Saved automatically</b> in your browser, so you can close the tab and come back.</span></li>
-            <li>🙅 <span><b>No account, no watermark,</b> no tracking of what you edit.</span></li>
+            <li><svg class="lic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.7" r="1.7" fill="url(#lg)" stroke="none"/></svg> <span><b>No uploads.</b> Editing, captions and export all run on your own computer.</span></li>
+            <li><svg class="lic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="5" rx="1" stroke="url(#lg)" stroke-width="2"/></svg> <span><b>Saved automatically</b> in your browser, so you can close the tab and come back.</span></li>
+            <li><svg class="lic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8" stroke="url(#lg)" stroke-width="2.2"/></svg> <span><b>No account, no watermark,</b> no tracking of what you edit.</span></li>
           </ul>
         </div>
-        <div class="lock">🔐</div>
+        <div class="lock"><svg class="lic" width="150" height="150" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.6 7.5 10 4.3-1.4 7.5-5.4 7.5-10v-6z"/><rect x="8.5" y="11" width="7" height="6" rx="1.5" fill="url(#lg)" stroke="none"/><path d="M10 11V9.5a2 2 0 0 1 4 0V11" stroke="url(#lg)" stroke-width="2"/></svg></div>
       </div>
     </section>
 
@@ -139,7 +160,7 @@
     <div class="final">
       <h2>Ready to make something?</h2>
       <p class="sub">Works best in Chrome or Edge on a laptop or desktop.</p>
-      <a class="btn primary" href="editor">Open Clipsy ▶</a>
+      <a class="btn primary" href="editor">Open Clipsy <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.4-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z" fill="#fff"/></svg></a>
     </div>
 
     <footer><span>© 2026 Clipsy</span><span>Made for creators. Runs in your browser.</span></footer>

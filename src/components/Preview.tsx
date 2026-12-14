@@ -3,6 +3,7 @@ import { useEditor } from '../store';
 import { Engine } from '../engine/Engine';
 import { RESOLUTIONS } from '../types';
 import { StageOverlay } from './StageOverlay';
+import * as I from './Icons';
 
 export function Preview() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -50,7 +51,7 @@ export function Preview() {
           <canvas ref={canvas} className="layer" width={W} height={H} />
           <StageOverlay engine={eng} outW={W} stage={stage} />
           {error && <div className="stage-empty">{error}</div>}
-          {!error && empty && <div className="stage-empty">{hasMedia ? 'Drag media onto the timeline' : 'Import media to start'}</div>}
+          {!error && empty && <div className="stage-empty"><div><I.Clapper size={56} /><b>{hasMedia ? 'Drag media onto the timeline' : 'Import media to start'}</b></div></div>}
           {playing && <div className="fps">{fps} fps · {W}×{H}</div>}
         </div>
       </div>

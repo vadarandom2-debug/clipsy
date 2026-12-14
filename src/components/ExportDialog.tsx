@@ -3,6 +3,7 @@ import { useEditor, projectDuration } from '../store';
 import { RESOLUTIONS } from '../types';
 import type { ExportOptions, ExportResult } from '../engine/Exporter';
 import { fmtTime } from '../lib/format';
+import * as I from './Icons';
 
 type Phase = { kind: 'setup' } | { kind: 'running'; frac: number; stage: string; started: number } | { kind: 'done'; result: ExportResult; url: string } | { kind: 'error'; message: string };
 
@@ -42,7 +43,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal-bg" onPointerDown={(e) => e.target === e.currentTarget && !running && onClose()}>
       <div className="modal">
-        <div className="modal-head"><b>Export video</b>{!running && <button className="x" onClick={onClose}>×</button>}</div>
+        <div className="modal-head"><b className="mh"><I.Rocket size={20} /> Export video</b>{!running && <button className="x" onClick={onClose}><I.Close /></button>}</div>
 
         {phase.kind === 'setup' && (
           <>
@@ -72,7 +73,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             </div>
             <div className="modal-foot">
               <button onClick={onClose}>Cancel</button>
-              <button className="primary" disabled={!duration} onClick={start}>Export</button>
+              <button className="primary" disabled={!duration} onClick={start}><I.Rocket /> Export</button>
             </div>
           </>
         )}
