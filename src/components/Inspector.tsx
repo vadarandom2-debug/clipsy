@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEditor, findClip } from '../store';
-import { BLEND_MODES, DEFAULT_CHROMA, type Chroma, DEFAULT_FILTER, DEFAULT_TRANSFORM, FILTER_PRESETS, type Clip, type Filter, type TextStyle, type Transform } from '../types';
+import { ANIMS, type Anim, BLEND_MODES, DEFAULT_CHROMA, type Chroma, DEFAULT_FILTER, DEFAULT_TRANSFORM, FILTER_PRESETS, type Clip, type Filter, type TextStyle, type Transform } from '../types';
 import { isStill, maxDuration, speedOf } from '../lib/clip';
 import * as I from './Icons';
 
@@ -200,6 +200,25 @@ export function Inspector() {
               ))}
             </div>
             <Slider label="Opacity" value={t.opacity} min={0} max={1} fmt={pct} onChange={(v) => setT({ opacity: v })} />
+          </Section>
+        )}
+
+        {visual && (
+          <Section title="Animation" icon={<I.Transition size={14} />}>
+            {(['animIn', 'animOut'] as const).map((side) => {
+              const a: Anim | undefined = clip[side];
+              return (
+                <div key={side} className="anim-row">
+                  <span>{side === 'animIn' ? 'In' : 'Out'}</span>
+                  <select value={a?.type ?? ''} onChange={(e) => { checkpoint(); live(clip.id, { [side]: e.target.value ? { type: e.target.value, duration: a?.duration ?? 0.5 } : undefined }); }}>
+                    <option value="">None</option>
+                    {ANIMS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                  </select>
+                  {a && <input type="number" min={0.1} max={Math.max(0.1, clip.duration / 2)} step={0.1} value={a.duration} title="Seconds"
+                    onFocus={checkpoint} onChange={(e) => live(clip.id, { [side]: { ...a, duration: Math.max(0.1, Math.min(clip.duration / 2, +e.target.value || 0.1)) } })} />}
+                </div>
+              );
+            })}
           </Section>
         )}
 

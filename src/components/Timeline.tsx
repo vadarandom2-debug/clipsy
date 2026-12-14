@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CaptionsDialog } from './CaptionsDialog';
 import * as I from './Icons';
 import { ClipBody } from './ClipView';
 import { isStill, maxDuration, speedOf } from '../lib/clip';
 import { useEditor, projectDuration, findClip } from '../store';
 import { fmtTime } from '../lib/format';
-import type { Clip, Project } from '../types';
+import { ANIMS, type AnimType, type Clip, type Project } from '../types';
 
 const HEAD = 184; // track header width
 
@@ -24,6 +25,7 @@ export function Timeline() {
   const { project, zoom, time, playing, selectedClipId } = s;
   const scroller = useRef<HTMLDivElement>(null);
   const [captioning, setCaptioning] = useState(false);
+  const [cut, setCut] = useState<{ a: string; b: string; x: number; y: number } | null>(null);
   const total = Math.max(projectDuration(project) + 10, 30);
   const width = total * zoom;
 
@@ -129,6 +131,7 @@ export function Timeline() {
         <div className="grp">
         <button onClick={s.addText} title="Add text (T)"><I.TextAdd /> Text</button>
         <button onClick={() => setCaptioning(true)} title="Generate subtitles from speech" className="accent-btn"><I.Captions /> Captions</button>
+        {cut && <TransitionPicker {...cut} onClose={() => setCut(null)} />}
         {captioning && <CaptionsDialog onClose={() => setCaptioning(false)} />}
         <button onClick={() => s.addTrack('video')} title="Add video track"><I.FilmPlus /> Video</button>
         <button onClick={() => s.addTrack('audio')} title="Add audio track"><I.WavePlus /> Audio</button>
@@ -167,6 +170,19 @@ export function Timeline() {
                   )}
                 </div>
               </div>
+              {[...track.clips].sort((p, q) => p.start - q.start).map((c, i, arr) => {
+                const n = arr[i + 1];
+                if (!n || Math.abs(c.start + c.duration - n.start) > 0.05) return null;
+                const on = c.animOut && n.animIn && c.animOut.type === n.animIn.type;
+                return (
+                  <button key={'x' + c.id} className={'cut-btn' + (on ? ' on' : '')} style={{ left: HEAD + n.start * zoom }}
+                    title={on ? `Transition: ${ANIMS.find((a) => a[0] === c.animOut!.type)?.[1]}` : 'Add a transition'}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setCut({ a: c.id, b: n.id, x: r.left + r.width / 2, y: r.top }); }}>
+                    {on ? <I.Transition size={12} /> : <span className="plus">+</span>}
+                  </button>
+                );
+              })}
               {track.clips.map((c) => {
                 const m = project.media.find((m) => m.id === c.mediaId);
                 return (
@@ -187,5 +203,37 @@ export function Timeline() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Popover at a cut: pick how one clip turns into the next. */
+function TransitionPicker({ a, b, x, y, onClose }: { a: string; b: string; x: number; y: number; onClose: () => void }) {
+  const st = useEditor();
+  const ca = findClip(st.project, a)?.clip, cb = findClip(st.project, b)?.clip;
+  const [dur, setDur] = useState(((ca?.animOut?.duration ?? 0.4) + (cb?.animIn?.duration ?? 0.4)) || 0.8);
+  if (!ca || !cb) return null;
+  const cur = ca.animOut?.type === cb.animIn?.type ? ca.animOut?.type : undefined;
+  const set = (type: AnimType | undefined, d = dur) => {
+    const half = Math.min(d / 2, ca.duration / 2, cb.duration / 2);
+    st.updateClip(a, { animOut: type && { type, duration: half } }, true);
+    st.updateClip(b, { animIn: type && { type, duration: half } }, false);
+  };
+  return createPortal(
+    <div className="pop-bg" onPointerDown={onClose}>
+      <div className="trans-pop" style={{ left: Math.min(x, innerWidth - 170), top: y }} onPointerDown={(e) => e.stopPropagation()}>
+        <div className="tp-head"><b>Transition</b><button className="link" onClick={() => { set(undefined); onClose(); }}>Remove</button></div>
+        <div className="trans-grid">
+          {ANIMS.map(([k, label]) => (
+            <button key={k} className={cur === k ? 'on' : ''} onClick={() => set(k)}><i className={'tr-ico tr-' + k} />{label}</button>
+          ))}
+        </div>
+        <div className="tp-dur">
+          {[0.4, 0.8, 1.2, 2].map((d) => (
+            <button key={d} className={Math.abs(dur - d) < 0.01 ? 'on' : ''} onClick={() => { setDur(d); if (cur) set(cur, d); }}>{d}s</button>
+          ))}
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }

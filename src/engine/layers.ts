@@ -1,5 +1,6 @@
 import { DEFAULT_TRANSFORM, type Clip, type MediaItem, type Project } from '../types';
 import { fadeAt } from '../lib/clip';
+import { animAt } from '../lib/anim';
 import type { Layer } from './Compositor';
 import type { TextRenderer } from './TextRenderer';
 
@@ -19,8 +20,9 @@ export function collectLayers(p: Project, t: number, W: number, H: number, src: 
     for (const clip of track.clips) {
       if (t < clip.start || t >= clip.start + clip.duration) continue;
       const base = clip.transform ?? DEFAULT_TRANSFORM;
-      const transform = { ...base, opacity: base.opacity * fadeAt(clip, t) };
-      const common = { transform, filter: clip.filter, chroma: clip.chroma, blend: clip.blend, clipId: clip.id };
+      const fx = animAt(clip, t, W, H);
+      const transform = { x: base.x + fx.dx, y: base.y + fx.dy, scale: base.scale * fx.scale, rotation: base.rotation + fx.rot, opacity: base.opacity * fadeAt(clip, t) * fx.opacity };
+      const common = { transform, fx, filter: clip.filter, chroma: clip.chroma, blend: clip.blend, clipId: clip.id };
       if (clip.text) {
         const cv = src.text.get(clip.id, clip.text, W);
         // text is drawn at its natural pixel size: undo the compositor's fit-to-frame

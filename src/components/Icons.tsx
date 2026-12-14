@@ -345,3 +345,6 @@ export const SecBlend = (p: P) => (
 export const Dropper = (p: P) => (
   <Svg {...p}><path d="m14 7 3 3-8.5 8.5H5.5v-3z" /><path d="M13 6l1.8-1.8a2.1 2.1 0 0 1 3 3L16 9z" fill={G} stroke="none" /></Svg>
 );
+export const Transition = (p: P) => (
+  <Svg {...p}><rect x="2.5" y="6" width="9" height="12" rx="2" /><rect x="12.5" y="6" width="9" height="12" rx="2" fill={G} stroke="none" opacity=".9" /><path d="m10 9 4 3-4 3" stroke="#fff" strokeWidth={2} /></Svg>
+);

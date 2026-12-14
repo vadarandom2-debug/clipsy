@@ -1,3 +1,4 @@
+import { NO_FX, type AnimFx } from '../lib/anim';
 import { BLEND_MODES, DEFAULT_FILTER, type BlendMode, type Chroma, type Filter, type Transform } from '../types';
 
 export interface Layer {
@@ -9,6 +10,7 @@ export interface Layer {
   filter?: Filter;
   chroma?: Chroma;
   blend?: BlendMode;
+  fx?: AnimFx;
   clipId?: string;
 }
 
@@ -38,7 +40,15 @@ uniform int u_blend;
 uniform vec2 u_view;
 uniform float u_key, u_sim, u_smooth, u_spill;
 uniform vec3 u_keyc;
+uniform float u_white, u_reveal, u_blur, u_split;
+uniform int u_mask;
 out vec4 outColor;
+vec4 tap(vec2 uv) {
+  if (u_blur <= 0.0) return texture(u_tex, uv);
+  vec4 s = vec4(0.0);
+  for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) s += texture(u_tex, uv + vec2(float(i), float(j)) * u_blur * 0.5);
+  return s / 25.0;
+}
 vec2 chroma(vec3 c) { // YCbCr chroma plane
   return vec2(-0.1687 * c.r - 0.3313 * c.g + 0.5 * c.b, 0.5 * c.r - 0.4187 * c.g - 0.0813 * c.b);
 }
@@ -59,7 +69,11 @@ vec3 blendOp(vec3 b, vec3 s) {
   return s;
 }
 void main() {
-  vec4 c = texture(u_tex, v_uv);
+  vec4 c = tap(v_uv);
+  if (u_split > 0.0) { c.r = tap(v_uv + vec2(u_split, 0.0)).r; c.b = tap(v_uv - vec2(u_split, 0.0)).b; }
+  if (u_mask == 1) c.a *= u_reveal >= 0.0 ? step(v_uv.x, u_reveal) : step(1.0 + u_reveal, v_uv.x);
+  if (u_mask == 2) c.a *= u_reveal >= 0.0 ? step(v_uv.y, u_reveal) : step(1.0 + u_reveal, v_uv.y);
+  if (u_mask == 3) c.a *= 1.0 - smoothstep(u_reveal * 0.72 - 0.01, u_reveal * 0.72, distance(v_uv, vec2(0.5)));
   if (u_key > 0.5) {
     float d = distance(chroma(c.rgb), chroma(u_keyc)) * 2.2;
     float a = smoothstep(u_sim, u_sim + max(u_smooth, 1e-3), d);
@@ -74,7 +88,7 @@ void main() {
   float l = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
   rgb = mix(vec3(l), rgb, u_sat);
   rgb += vec3(0.12, 0.03, -0.12) * u_temp;
-  rgb = clamp(rgb, 0.0, 1.0);
+  rgb = clamp(mix(rgb, vec3(1.0), u_white), 0.0, 1.0);
   if (u_blend > 0) rgb = blendOp(texture(u_back, gl_FragCoord.xy / u_view).rgb, rgb);
   outColor = vec4(rgb, c.a * u_opacity);
 }`;
@@ -109,7 +123,7 @@ export class Compositor {
     gl.linkProgram(p);
     this.prog = p;
     this.u = Object.fromEntries(
-      ['u_res', 'u_center', 'u_size', 'u_rot', 'u_tex', 'u_opacity', 'u_bright', 'u_contrast', 'u_sat', 'u_temp', 'u_back', 'u_blend', 'u_view', 'u_key', 'u_sim', 'u_smooth', 'u_spill', 'u_keyc'].map((n) => [n, gl.getUniformLocation(p, n)!]),
+      ['u_res', 'u_center', 'u_size', 'u_rot', 'u_tex', 'u_opacity', 'u_bright', 'u_contrast', 'u_sat', 'u_temp', 'u_back', 'u_blend', 'u_view', 'u_key', 'u_sim', 'u_smooth', 'u_spill', 'u_keyc', 'u_white', 'u_reveal', 'u_blur', 'u_split', 'u_mask'].map((n) => [n, gl.getUniformLocation(p, n)!]),
     );
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -200,6 +214,12 @@ export class Compositor {
       gl.uniform1f(this.u.u_contrast, f.contrast);
       gl.uniform1f(this.u.u_sat, f.saturation);
       gl.uniform1f(this.u.u_temp, f.temperature);
+      const fx = l.fx ?? NO_FX;
+      gl.uniform1f(this.u.u_white, fx.white);
+      gl.uniform1i(this.u.u_mask, fx.mask);
+      gl.uniform1f(this.u.u_reveal, fx.reveal);
+      gl.uniform1f(this.u.u_blur, fx.blur);
+      gl.uniform1f(this.u.u_split, fx.split);
       const k = l.chroma;
       gl.uniform1f(this.u.u_key, k ? 1 : 0);
       if (k) {

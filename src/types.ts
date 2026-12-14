@@ -36,6 +36,8 @@ export interface Clip {
   filter?: Filter;
   chroma?: Chroma; // green-screen key
   blend?: BlendMode;
+  animIn?: Anim; // entrance (also the second half of a transition)
+  animOut?: Anim; // exit (also the first half of a transition)
   text?: TextStyle; // present => this is a text clip (mediaId is TEXT_MEDIA)
 }
 
@@ -48,6 +50,14 @@ export interface Chroma {
   spill: number; // 0..1, remove green/blue fringe
 }
 export const DEFAULT_CHROMA: Chroma = { color: '#00ff00', similarity: 0.4, smoothness: 0.08, spill: 0.5 };
+
+export const ANIMS = [
+  ['fade', 'Fade'], ['flash', 'Flash'], ['zoom-in', 'Zoom in'], ['zoom-out', 'Zoom out'], ['pop', 'Pop'],
+  ['slide-left', 'Slide ←'], ['slide-right', 'Slide →'], ['slide-up', 'Slide ↑'], ['slide-down', 'Slide ↓'],
+  ['spin', 'Spin'], ['wipe-left', 'Wipe'], ['wipe-down', 'Wipe ↓'], ['iris', 'Iris'], ['blur', 'Blur'], ['glitch', 'Glitch'],
+] as const;
+export type AnimType = (typeof ANIMS)[number][0];
+export interface Anim { type: AnimType; duration: number }
 
 export const BLEND_MODES = ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'add', 'difference', 'soft light', 'color dodge'] as const;
 export type BlendMode = (typeof BLEND_MODES)[number];
