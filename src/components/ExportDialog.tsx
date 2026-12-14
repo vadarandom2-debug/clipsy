@@ -1,3 +1,4 @@
+import { saveMixAudio } from '../lib/audioActions';
 import { useEffect, useRef, useState } from 'react';
 import { useEditor, projectDuration } from '../store';
 import { RESOLUTIONS } from '../types';
@@ -73,6 +74,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             </div>
             <div className="modal-foot">
               <button onClick={onClose}>Cancel</button>
+              <div className="spacer" />
+              <button disabled={!duration} onClick={() => { saveMixAudio(duration); onClose(); }} title="Download only the sound of the whole project as WAV"><I.AudioNote size={14} /> Audio only (WAV)</button>
               <button className="primary" disabled={!duration} onClick={start}><I.Rocket /> Export</button>
             </div>
           </>

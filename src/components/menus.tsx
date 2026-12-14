@@ -2,6 +2,7 @@ import { useEditor, findClip, projectDuration } from '../store';
 import { DEFAULT_CHROMA, type MediaItem } from '../types';
 import type { MenuItem } from './ContextMenu';
 import * as I from './Icons';
+import { canDetach, detachAudio, saveClipAudio, saveMediaAudio } from '../lib/audioActions';
 
 const st = () => useEditor.getState();
 
@@ -28,6 +29,9 @@ export function clipMenu(clipId: string): MenuItem[] {
     ...(visual && !clip.text ? [{ label: 'Green screen', icon: <I.SecKey />, checked: !!clip.chroma, disabled: track.locked, onClick: () => st().updateClip(clipId, { chroma: clip.chroma ? undefined : DEFAULT_CHROMA }) }] : []),
     ...(visual ? [{ label: 'Reset position & look', icon: <I.SecTransform />, disabled: track.locked, onClick: () => st().updateClip(clipId, { transform: undefined, filter: undefined, blend: undefined, chroma: undefined }) }] : []),
     ...(!clip.text && track.kind === 'audio' || (!clip.text && visual) ? [{ label: muted ? 'Unmute clip' : 'Mute clip', icon: muted ? <I.SpeakerOff /> : <I.Speaker />, disabled: track.locked, onClick: () => st().updateClip(clipId, { volume: muted ? 1 : 0 }) }] : []),
+    '-',
+    ...(canDetach(clipId) ? [{ label: 'Detach audio', icon: <I.WavePlus size={14} />, onClick: () => detachAudio(clipId) }] : []),
+    ...(!clip.text && f && project_has_sound(clip.mediaId) ? [{ label: 'Save clip audio (WAV)', icon: <I.AudioNote size={14} />, onClick: () => saveClipAudio(clipId) }] : []),
     '-',
     { label: 'Delete', icon: <I.Trash size={14} />, kbd: '⌫', danger: true, disabled: track.locked, onClick: () => { st().select(clipId); st().deleteSelected(); } },
     { label: 'Ripple delete', icon: <I.Ripple size={14} />, kbd: '⇧⌫', danger: true, disabled: track.locked, onClick: () => { st().select(clipId); st().rippleDelete(); } },
@@ -73,6 +77,7 @@ export function mediaMenu(m: MediaItem): MenuItem[] {
     { label: 'Add at playhead', icon: <I.FrameFwd size={14} />, disabled: !track, onClick: () => track && st().addClip(track.id, m.id, st().time) },
     { label: 'Add to end', icon: <I.SkipEnd size={14} />, disabled: !track,
       onClick: () => track && st().addClip(track.id, m.id, Math.max(0, ...track.clips.map((c) => c.start + c.duration))) },
+    ...(m.kind !== 'image' ? [{ label: 'Save audio as WAV', icon: <I.AudioNote size={14} />, onClick: () => saveMediaAudio(m.id) }] : []),
     '-',
     { label: 'Remove from project', icon: <I.Trash size={14} />, danger: true, onClick: () => document.querySelector<HTMLButtonElement>(`[data-remove="${m.id}"]`)?.click() },
   ];
@@ -90,4 +95,9 @@ export function previewMenu(view: { fit: () => void; zoom: (z: number) => void; 
     { label: 'Add text', icon: <I.TextAdd size={14} />, kbd: 'T', onClick: () => st().addText() },
     { label: 'Save frame as PNG', icon: <I.ImageIcon size={14} />, onClick: view.snapshot },
   ];
+}
+
+function project_has_sound(mediaId: string) {
+  const m = st().project.media.find((x) => x.id === mediaId);
+  return !!m && m.kind !== 'image';
 }

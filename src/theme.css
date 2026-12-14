@@ -306,3 +306,4 @@ button.saved { cursor: pointer; }
 .pc-actions button.danger:hover { background: #e0345a; border-color: #e0345a; }
 .proj-foot { display: flex; justify-content: space-between; gap: 12px; color: var(--dim); font-size: 11px; border-top: 1px solid var(--line); padding-top: 12px; }
 .lock-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #2fdc9a; margin-right: 6px; }
+.audio-acts button { flex: 1; justify-content: center; font-size: 11.5px; padding: 5px 6px; }

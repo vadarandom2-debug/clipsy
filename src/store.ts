@@ -53,6 +53,7 @@ interface State {
   splitAtPlayhead: () => void;
   deleteSelected: () => void;
   addTrack: (kind: Track['kind']) => void;
+  detachAudio: (clipId: string) => string | null;
   addText: () => void;
   addCaptions: (caps: { start: number; end: number; text: string }[], style: import('./types').TextStyle, y: number) => void;
   styleTrackTexts: (trackId: string, from: string) => void;
@@ -174,6 +175,28 @@ export const useEditor = create<State>()(
         if (!f || f.track.locked) return;
         commit((p) => { for (const t of p.tracks) t.clips = t.clips.filter((c) => c.id !== id); });
         set((s) => void (s.selectedClipId = null));
+      },
+      detachAudio: (clipId) => {
+        const id = nanoid(8);
+        let ok = false;
+        commit((p) => {
+          const f = findClip(p, clipId);
+          if (!f || f.track.kind !== 'video' || f.clip.text) return;
+          const { clip } = f;
+          const end = clip.start + clip.duration;
+          // first audio track with room for the clip, or a new one
+          let t = p.tracks.find((t) => t.kind === 'audio' && !t.locked && t.clips.every((c) => c.start >= end - 1e-3 || c.start + c.duration <= clip.start + 1e-3));
+          if (!t) {
+            t = { id: nanoid(8), kind: 'audio', name: `Audio ${p.tracks.filter((t) => t.kind === 'audio').length + 1}`, clips: [] };
+            p.tracks.push(t);
+          }
+          t.clips.push({ id, mediaId: clip.mediaId, start: clip.start, in: clip.in, duration: clip.duration,
+            speed: clip.speed, volume: clip.volume === 0 ? 1 : clip.volume, fadeIn: clip.fadeIn, fadeOut: clip.fadeOut });
+          clip.volume = 0; // the video keeps its picture, the sound now lives on the audio track
+          ok = true;
+        });
+        if (ok) set((s) => void (s.selectedClipId = id));
+        return ok ? id : null;
       },
       addTrack: (kind) => commit((p) => {
         const n = p.tracks.filter((t) => t.kind === kind).length + 1;

@@ -3,6 +3,7 @@ import { useEditor, findClip } from '../store';
 import { ANIMS, type Anim, BLEND_MODES, DEFAULT_CHROMA, type Chroma, DEFAULT_FILTER, DEFAULT_TRANSFORM, FILTER_PRESETS, type Clip, type Filter, type TextStyle, type Transform } from '../types';
 import { isStill, maxDuration, speedOf } from '../lib/clip';
 import * as I from './Icons';
+import { canDetach, detachAudio, saveClipAudio } from '../lib/audioActions';
 
 const FONTS = [
   ['Inter, "Anek Telugu", system-ui, sans-serif', 'Sans'],
@@ -139,6 +140,10 @@ export function Inspector() {
         {hasAudio && (
           <Section title="Audio" icon={<I.SecAudio />}>
             <Slider label="Volume" value={clip.volume ?? 1} min={0} max={2} fmt={pct} onChange={(v) => live(clip.id, { volume: v })} />
+            <div className="row audio-acts">
+              {canDetach(clip.id) && <button onClick={() => detachAudio(clip.id)} title="Put this clip's sound on its own audio track"><I.WavePlus size={14} /> Detach audio</button>}
+              <button onClick={() => saveClipAudio(clip.id)} title="Download this clip's sound as a WAV file"><I.AudioNote size={14} /> Save WAV</button>
+            </div>
           </Section>
         )}
 
