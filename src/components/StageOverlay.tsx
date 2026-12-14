@@ -31,7 +31,8 @@ export function StageOverlay({ engine, outW, stage }: { engine: Engine | null; o
 
   function toOutput(e: { clientX: number; clientY: number }) {
     const b = stage!.getBoundingClientRect();
-    return { x: (e.clientX - b.left) / k, y: (e.clientY - b.top) / k };
+    const kk = b.width / outW; // includes the preview's view zoom
+    return { x: (e.clientX - b.left) / kk, y: (e.clientY - b.top) / kk };
   }
 
   function pickAt(e: React.PointerEvent) {

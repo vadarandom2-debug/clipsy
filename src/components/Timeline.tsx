@@ -46,7 +46,11 @@ export function Timeline() {
   useEffect(() => {
     const el = scroller.current!;
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
+      // plain wheel over the ruler scrolls sideways; Alt + wheel zooms like ⌘
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        if ((e.target as HTMLElement).closest('.ruler') && !e.deltaX) { e.preventDefault(); el.scrollLeft += e.deltaY; }
+        return;
+      }
       e.preventDefault();
       const st = useEditor.getState();
       const t = (e.clientX - el.getBoundingClientRect().left + el.scrollLeft - HEAD) / st.zoom;
@@ -54,8 +58,20 @@ export function Timeline() {
       st.setZoom(z);
       requestAnimationFrame(() => (el.scrollLeft = t * z + HEAD - (e.clientX - el.getBoundingClientRect().left)));
     };
+    // middle-drag pans the timeline in both directions
+    const onDown = (e: PointerEvent) => {
+      if (e.button !== 1) return;
+      e.preventDefault();
+      const sx = e.clientX, sy = e.clientY, l = el.scrollLeft, t = el.scrollTop;
+      el.classList.add('panning');
+      const move = (ev: PointerEvent) => { el.scrollLeft = l - (ev.clientX - sx); el.scrollTop = t - (ev.clientY - sy); };
+      const up = () => { el.classList.remove('panning'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move);
+      addEventListener('pointerup', up);
+    };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    el.addEventListener('pointerdown', onDown, true);
+    return () => { el.removeEventListener('wheel', onWheel); el.removeEventListener('pointerdown', onDown, true); };
   }, []);
 
   function fit() {

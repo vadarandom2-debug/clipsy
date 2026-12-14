@@ -242,3 +242,15 @@ textarea:focus, .field input:focus { outline: none; border-color: var(--accent);
 .anim-row { display: grid; grid-template-columns: 30px 1fr 56px; gap: 6px; align-items: center; color: var(--dim); font-size: 11px; }
 .anim-row input { background: #0007; border: 1px solid var(--line2); border-radius: 8px; padding: 4px 6px; width: 100%; }
 .timeline { backdrop-filter: none; background: #111319f0; } /* blur would trap fixed dialogs */
+
+/* preview view controls */
+.stage-wrap { cursor: grab; }
+.stage-wrap:active { cursor: grabbing; }
+.stage { cursor: default; transform-origin: 0 0; will-change: transform; }
+.view-ctl { position: absolute; top: 14px; right: 14px; display: flex; gap: 2px; padding: 3px; border-radius: 11px; z-index: 7;
+  background: #15171fcc; backdrop-filter: blur(10px); border: 1px solid var(--line2); opacity: .55; transition: opacity .2s; }
+.preview:hover .view-ctl, .stage-wrap.moved ~ .view-ctl { opacity: 1; }
+.view-ctl button { border: 0; background: transparent; padding: 3px 9px; font-size: 13px; font-weight: 600; border-radius: 8px; }
+.view-ctl .pct { min-width: 52px; justify-content: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+.stage-wrap.moved ~ .view-ctl .pct { color: var(--accent); }
+.tl-scroll.panning { cursor: grabbing; }
