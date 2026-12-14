@@ -1,7 +1,10 @@
+import { ProjectsHost } from './components/Projects';
+import { Toasts, toast } from './components/Toast';
 import { ContextMenuHost } from './components/ContextMenu';
 import { useEffect } from 'react';
 import { useEditor } from './store';
-import { loadLastProject, saveProject } from './lib/storage';
+import { loadLastProject, saveProject, persistStorage } from './lib/storage';
+import { saveNow } from './lib/save';
 import { TopBar } from './components/TopBar';
 import { MediaBin } from './components/MediaBin';
 import { Preview } from './components/Preview';
@@ -12,13 +15,16 @@ import { IconDefs } from './components/Icons';
 function useAutosave() {
   useEffect(() => {
     loadLastProject().then((p) => p && useEditor.getState().loadProject(p));
+    persistStorage();
     let timer = 0;
     const flush = () => { clearTimeout(timer); saveProject(useEditor.getState().project); };
     window.addEventListener('pagehide', flush);
     return useEditor.subscribe((s, prev) => {
       if (s.project === prev.project) return;
+      if (s.project.id !== prev.project.id) return; // switching projects: nothing new to save
       clearTimeout(timer);
-      timer = window.setTimeout(() => saveProject(useEditor.getState().project), 500);
+      useEditor.setState({ saveState: 'saving' });
+      timer = window.setTimeout(saveNow, 600);
     });
   }, []);
 }
@@ -30,6 +36,8 @@ function useShortcuts() {
       if (tgt?.matches?.('input, select, textarea')) return;
       const s = useEditor.getState();
       const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveNow().then(() => toast('Saved in this browser')); return; }
+      if (mod && e.key.toLowerCase() === 'o') { e.preventDefault(); s.setProjectsOpen(true); return; }
       if (e.code === 'Space') { e.preventDefault(); s.setPlaying(!s.playing); }
       else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? s.redo() : s.undo(); }
       else if (e.key === 's' && !mod) s.splitAtPlayhead();
@@ -63,6 +71,8 @@ export default function App() {
       </div>
       <Timeline />
       <ContextMenuHost />
+      <ProjectsHost />
+      <Toasts />
     </div>
   );
 }

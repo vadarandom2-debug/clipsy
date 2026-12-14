@@ -271,3 +271,38 @@ textarea:focus, .field input:focus { outline: none; border-color: var(--accent);
 .ctx kbd { font: 600 10px Inter, sans-serif; color: var(--dim); background: #ffffff0c; border-radius: 5px; padding: 2px 6px; align-self: center; }
 .ctx button:hover kbd { color: #fff; background: #ffffff26; }
 .ctx-sep { height: 1px; background: var(--line); margin: 4px 6px; }
+
+/* save status, toasts, projects library */
+button.saved { cursor: pointer; }
+.saved.saving { background: #ffb35c12; border-color: #ffb35c40; color: #ffcf96; }
+.saved.saving i { background: #ffb35c; box-shadow: 0 0 8px #ffb35c; animation: pulse-dot .6s ease-in-out infinite; }
+.toasts { position: fixed; left: 50%; bottom: 330px; transform: translateX(-50%); display: grid; gap: 6px; z-index: 80; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 99px; background: #17191fee; backdrop-filter: blur(14px);
+  border: 1px solid #2fdc9a55; box-shadow: 0 10px 30px #000a; font-size: 12.5px; font-weight: 600; animation: toast 2.2s ease forwards; }
+.toast i { width: 7px; height: 7px; border-radius: 50%; background: #2fdc9a; box-shadow: 0 0 8px #2fdc9a; }
+@keyframes toast { 0% { opacity: 0; transform: translateY(8px) scale(.95); } 10%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+.modal.projects { width: 860px; max-height: 86vh; grid-template-rows: auto 1fr auto; }
+.modal.projects .modal-head { gap: 12px; }
+.proj-search { margin-left: auto; width: 220px; background: #0007; border: 1px solid var(--line2); border-radius: 9px; padding: 6px 10px; font: 500 12px Inter, sans-serif; }
+.proj-search:focus { outline: none; border-color: var(--accent); }
+.proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; overflow: auto; padding: 4px; margin: -4px; }
+.proj-card { position: relative; display: grid; gap: 8px; align-content: start; padding: 8px; border-radius: 14px; border: 1px solid var(--line); background: #ffffff05; cursor: pointer; transition: transform .2s, border-color .2s, box-shadow .2s; }
+.proj-card:hover { transform: translateY(-3px); border-color: #ff4d8d88; box-shadow: 0 14px 34px -12px #ff4d8d77; }
+.proj-card.current { border-color: #ff4d8d; }
+.proj-card.new { place-content: center; justify-items: center; min-height: 170px; border: 1.5px dashed #ffffff26; background: radial-gradient(circle at 50% 30%, #ff4d8d14, transparent 70%); font: inherit; color: inherit; }
+.proj-card.new small { color: var(--dim); font-size: 11px; }
+.plus-big { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 300; background: var(--grad); box-shadow: 0 8px 22px -6px #ff4d8d; transition: transform .3s; }
+.proj-card.new:hover .plus-big { transform: rotate(90deg) scale(1.08); }
+.pc-thumb { position: relative; max-height: 140px; width: 100%; border-radius: 9px; overflow: hidden; background: #000; display: grid; place-items: center; color: #3a3f4d; margin: 0 auto; }
+.pc-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.pc-badge { position: absolute; left: 6px; top: 6px; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: var(--grad); color: #fff; }
+.pc-dur { position: absolute; right: 6px; bottom: 6px; font-size: 10px; padding: 1px 6px; border-radius: 99px; background: #000b; font-variant-numeric: tabular-nums; }
+.pc-meta { display: grid; gap: 2px; padding: 0 2px; min-width: 0; }
+.pc-meta b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-meta small { color: var(--dim); font-size: 11px; }
+.pc-actions { position: absolute; top: 12px; right: 12px; display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
+.proj-card:hover .pc-actions { opacity: 1; }
+.pc-actions button { padding: 5px; background: #000b; border-color: #ffffff22; }
+.pc-actions button.danger:hover { background: #e0345a; border-color: #e0345a; }
+.proj-foot { display: flex; justify-content: space-between; gap: 12px; color: var(--dim); font-size: 11px; border-top: 1px solid var(--line); padding-top: 12px; }
+.lock-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #2fdc9a; margin-right: 6px; }

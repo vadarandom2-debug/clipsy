@@ -47,3 +47,32 @@ export async function listProjects(): Promise<Project[]> {
 export async function getMediaBlob(id: string): Promise<Blob | undefined> {
   return get<Blob>(`media:${id}`);
 }
+
+/* ---------- project library ---------- */
+export async function saveThumb(projectId: string, dataUrl: string) {
+  await set(`thumb:${projectId}`, dataUrl);
+}
+export const getThumb = (projectId: string) => get<string>(`thumb:${projectId}`);
+
+export async function loadProjectById(id: string) {
+  return get<Project>(`project:${id}`);
+}
+
+/** Delete a project, its thumbnail, and any media no other project uses. */
+export async function deleteProject(id: string) {
+  const p = await get<Project>(`project:${id}`);
+  await del(`project:${id}`);
+  await del(`thumb:${id}`);
+  if (!p) return;
+  const others = await listProjects();
+  const used = new Set(others.flatMap((o) => o.media.map((m) => m.id)));
+  for (const m of p.media) if (!used.has(m.id)) await deleteMediaBlob(m.id);
+}
+
+/** Ask the browser not to clear our storage when space runs low. */
+export async function persistStorage() {
+  try { return (await navigator.storage?.persist?.()) ?? false; } catch { return false; }
+}
+export async function storageEstimate() {
+  try { return await navigator.storage?.estimate?.(); } catch { return undefined; }
+}

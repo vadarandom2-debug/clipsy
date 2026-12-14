@@ -26,6 +26,10 @@ interface State {
   zoom: number; // px per second
   selectedClipId: string | null;
   captionsOpen: boolean;
+  saveState: 'saved' | 'saving';
+  savedAt: number;
+  projectsOpen: boolean;
+  setProjectsOpen: (v: boolean) => void;
   loop: boolean;
   setCaptionsOpen: (v: boolean) => void;
   setLoop: (v: boolean) => void;
@@ -97,6 +101,10 @@ export const useEditor = create<State>()(
       zoom: 60,
       selectedClipId: null,
       captionsOpen: false,
+      saveState: 'saved',
+      savedAt: Date.now(),
+      projectsOpen: false,
+      setProjectsOpen: (v) => set((s) => void (s.projectsOpen = v)),
       loop: false,
       setCaptionsOpen: (v) => set((s) => void (s.captionsOpen = v)),
       setLoop: (v) => set((s) => void (s.loop = v)),
