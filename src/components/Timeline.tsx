@@ -119,18 +119,20 @@ export function Timeline() {
   return (
     <section className="timeline">
       <div className="tl-toolbar">
-        <button onClick={() => s.setPlaying(!playing)} className="play" title={playing ? 'Pause (Space)' : 'Play (Space)'}>{playing ? <I.Pause size={20} /> : <I.Play size={20} />}</button>
-        <span className="tc">{fmtTime(time)} / {fmtTime(projectDuration(project))}</span>
+        <div className="grp">
         <button onClick={s.splitAtPlayhead} title="Split (S)"><I.Scissors /> Split</button>
         <button onClick={s.deleteSelected} disabled={!selectedClipId} title="Delete (⌫)"><I.Trash /> Delete</button>
         <button onClick={s.rippleDelete} disabled={!selectedClipId} title="Ripple delete: remove and close the gap (⇧⌫)"><I.Ripple /> Ripple</button>
         <button onClick={s.duplicateSelected} disabled={!selectedClipId} title="Duplicate (⌘D)"><I.Duplicate /> Duplicate</button>
+        </div>
         <div className="spacer" />
+        <div className="grp">
         <button onClick={s.addText} title="Add text (T)"><I.TextAdd /> Text</button>
         <button onClick={() => setCaptioning(true)} title="Generate subtitles from speech" className="accent-btn"><I.Captions /> Captions</button>
         {captioning && <CaptionsDialog onClose={() => setCaptioning(false)} />}
         <button onClick={() => s.addTrack('video')} title="Add video track"><I.FilmPlus /> Video</button>
         <button onClick={() => s.addTrack('audio')} title="Add audio track"><I.WavePlus /> Audio</button>
+        </div>
         <button onClick={fit} title="Zoom to fit (Z)"><I.Fit /> Fit</button>
         <span className="zoom"><I.ZoomOut /><input type="range" min={10} max={400} value={zoom} onChange={(e) => s.setZoom(+e.target.value)} /><I.ZoomIn /></span>
       </div>
@@ -153,7 +155,7 @@ export function Timeline() {
                 s.addClip(track.id, id, Math.max(0, xToTime(e.clientX)));
               }}>
               <div className="track-head" onPointerDown={(e) => e.stopPropagation()}>
-                <span className="tname">{track.name}</span>
+                <span className="tname"><i className={'tbadge ' + track.kind}>{track.kind === 'audio' ? <I.WavePlus size={12} /> : track.name.startsWith('Captions') ? <I.Captions size={12} /> : track.name.startsWith('Text') ? <I.TextAdd size={12} /> : <I.FilmPlus size={12} />}</i>{track.name}</span>
                 <div className="tbtns">
                   {track.kind === 'video' && (
                     <button className={track.hidden ? 'on' : ''} title={track.hidden ? 'Show track' : 'Hide track'} onClick={() => s.toggleTrack(track.id, 'hidden')}>{track.hidden ? <I.EyeOff /> : <I.Eye />}</button>
@@ -181,7 +183,7 @@ export function Timeline() {
               })}
             </div>
           ))}
-          <div className="playhead" style={{ left: HEAD + time * zoom }} />
+          <div className={'playhead' + (playing ? ' live' : '')} style={{ left: HEAD + time * zoom }}><span className="ph-bubble">{fmtTime(time)}</span></div>
         </div>
       </div>
     </section>

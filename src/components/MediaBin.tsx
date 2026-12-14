@@ -52,7 +52,17 @@ export function MediaBin() {
         {media.map((m) => (
           <div key={m.id} className="media-item" draggable
             onDragStart={(e) => e.dataTransfer.setData('clipsy/media', m.id)} title={m.name}>
-            <div className="thumb">
+            <div className={'thumb k-' + m.kind}
+              onPointerMove={(e) => {
+                if (!m.frames?.length) return;
+                const r = e.currentTarget.getBoundingClientRect();
+                const k = Math.min(m.frames.length - 1, Math.floor(((e.clientX - r.left) / r.width) * m.frames.length));
+                const img = e.currentTarget.querySelector('img');
+                if (img) img.src = m.frames[k];
+                e.currentTarget.style.setProperty('--scrub', ((e.clientX - r.left) / r.width) * 100 + '%');
+              }}
+              onPointerLeave={(e) => { const img = e.currentTarget.querySelector('img'); if (img && m.thumb) img.src = m.thumb; }}>
+              {m.frames?.length ? <i className="scrub" /> : null}
               {m.thumb ? <img src={m.thumb} alt="" /> : <span className="icon">{m.kind === 'audio' ? <I.AudioNote /> : <I.ImageIcon />}</span>}
               <span className="dur">{fmtTime(m.duration)}</span>
               <button className="x" onClick={() => { removeMedia(m.id); deleteMediaBlob(m.id); }} title="Remove from project"><I.Close size={12} /></button>

@@ -26,7 +26,7 @@ function Slider({ label, value, min, max, step = 0.01, fmt, onChange }: {
   return (
     <label className="slider">
       <span>{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value}
+      <input type="range" min={min} max={max} step={step} value={value} style={{ ['--p' as string]: ((value - min) / (max - min)) * 100 + '%' }}
         onPointerDown={checkpoint} onKeyDown={checkpoint} onChange={(e) => onChange(+e.target.value)}
         onDoubleClick={() => { checkpoint(); onChange(label === 'Scale' || label === 'Contrast' || label === 'Saturation' || label === 'Opacity' || label === 'Volume' ? 1 : 0); }} />
       <em>{fmt ? fmt(value) : value.toFixed(2)}</em>

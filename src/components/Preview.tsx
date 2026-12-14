@@ -4,6 +4,7 @@ import { Engine } from '../engine/Engine';
 import { RESOLUTIONS } from '../types';
 import { StageOverlay } from './StageOverlay';
 import * as I from './Icons';
+import { Transport } from './Transport';
 
 export function Preview() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -45,7 +46,8 @@ export function Preview() {
   }, [playing]);
 
   return (
-    <section className="preview">
+    <section className={'preview' + (playing ? ' is-playing' : '')}>
+      <div className="ambient" />
       <div className="stage-wrap">
         <div className="stage" ref={setStage} style={{ aspectRatio: `${W} / ${H}`, ['--r' as string]: W / H }}>
           <canvas ref={canvas} className="layer" width={W} height={H} />
@@ -55,6 +57,7 @@ export function Preview() {
           {playing && <div className="fps">{fps} fps · {W}×{H}</div>}
         </div>
       </div>
+      <Transport />
     </section>
   );
 }

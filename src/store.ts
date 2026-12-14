@@ -25,6 +25,10 @@ interface State {
   playing: boolean;
   zoom: number; // px per second
   selectedClipId: string | null;
+  captionsOpen: boolean;
+  loop: boolean;
+  setCaptionsOpen: (v: boolean) => void;
+  setLoop: (v: boolean) => void;
 
   // non-history
   setTime: (t: number) => void;
@@ -92,6 +96,10 @@ export const useEditor = create<State>()(
       playing: false,
       zoom: 60,
       selectedClipId: null,
+      captionsOpen: false,
+      loop: false,
+      setCaptionsOpen: (v) => set((s) => void (s.captionsOpen = v)),
+      setLoop: (v) => set((s) => void (s.loop = v)),
 
       setTime: (t) => set((s) => void (s.time = Math.max(0, t))),
       setPlaying: (p) => set((s) => void (s.playing = p)),

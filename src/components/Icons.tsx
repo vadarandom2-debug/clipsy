@@ -300,3 +300,39 @@ export const Logo = ({ size = 26 }: { size?: number }) => (
     <path className="lm-b" d="M11 8.2v15.6a1.3 1.3 0 0 0 2 1.1l11.6-7.8a1.3 1.3 0 0 0 0-2.2L13 7.1a1.3 1.3 0 0 0-2 1.1z" fill="#fff" clipPath="url(#lm-bot)" transform="translate(1.4 .8)" />
   </svg>
 );
+
+/* ---------- transport + rail (v2 UI) ---------- */
+export const SkipStart = (p: P) => (
+  <Svg {...p}><path d="M6 5v14" strokeWidth={2.2} /><path d="M18.5 5.8v12.4a.8.8 0 0 1-1.25.66L9.3 12.66a.8.8 0 0 1 0-1.32l7.95-5.2a.8.8 0 0 1 1.25.66z" fill={G} stroke="none" /></Svg>
+);
+export const SkipEnd = (p: P) => (
+  <Svg {...p}><path d="M18 5v14" strokeWidth={2.2} /><path d="M5.5 5.8v12.4a.8.8 0 0 0 1.25.66l7.95-5.2a.8.8 0 0 0 0-1.32L6.75 5.14A.8.8 0 0 0 5.5 5.8z" fill={G} stroke="none" /></Svg>
+);
+export const FrameBack = (p: P) => (
+  <Svg {...p}><path d="m14.5 6-6 6 6 6" strokeWidth={2.2} /><path d="M18 8v8" stroke={G} strokeWidth={2.2} /></Svg>
+);
+export const FrameFwd = (p: P) => (
+  <Svg {...p}><path d="m9.5 6 6 6-6 6" strokeWidth={2.2} /><path d="M6 8v8" stroke={G} strokeWidth={2.2} /></Svg>
+);
+export const Loop = (p: P) => (
+  <Svg {...p}><path d="M17 3.5 20 6.5l-3 3" /><path d="M4 11.5v-1a4 4 0 0 1 4-4h12" /><path d="m7 20.5-3-3 3-3" stroke={G} /><path d="M20 12.5v1a4 4 0 0 1-4 4H4" stroke={G} /></Svg>
+);
+export const MediaRail = (p: P) => (
+  <Svg {...p}><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" fill={G} stroke="none" /><rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" /></Svg>
+);
+export const Pencil = (p: P) => (
+  <Svg {...p} size={p.size ?? 13}><path d="M15.5 4.5 19.5 8.5 9 19H5v-4z" /><path d="m13 7 4 4" stroke={G} /></Svg>
+);
+export const Keyboard = (p: P) => (
+  <Svg {...p}><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6.5 14h.01M17.5 14h.01" strokeWidth={2.4} /><path d="M9.5 14h5" stroke={G} strokeWidth={2.2} /></Svg>
+);
+/** Aspect glyphs: a frame of the right shape with a gradient play mark. */
+export const AspectIcon = ({ r, ...p }: P & { r: '16:9' | '9:16' | '1:1' }) => {
+  const [w, h] = r === '16:9' ? [18, 10.5] : r === '9:16' ? [10.5, 18] : [14, 14];
+  return (
+    <Svg {...p}>
+      <rect x={12 - w / 2} y={12 - h / 2} width={w} height={h} rx="2.2" />
+      <path d="M10.6 9.8v4.4l3.6-2.2z" fill={G} stroke="none" />
+    </Svg>
+  );
+};

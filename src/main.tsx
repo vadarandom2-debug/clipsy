@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './theme.css'
 // Telugu fonts are bundled (no CDN) so titles and captions look the same everywhere, including exports
 import '@fontsource/anek-telugu/400.css'
 import '@fontsource/anek-telugu/600.css'

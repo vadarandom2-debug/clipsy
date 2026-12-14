@@ -69,7 +69,10 @@ export class Engine {
     if (st.playing) {
       const end = projectDuration(st.project);
       t = Math.min(end, t + Math.min(dt, 0.1));
-      if (t >= end) { st.setPlaying(false); }
+      if (t >= end) {
+        if (st.loop && end > 0) t = 0; // loop playback
+        else st.setPlaying(false);
+      }
       st.setTime(t);
     }
 

@@ -10,15 +10,18 @@ export function TopBar() {
   return (
     <header className="topbar">
       <a className="brand" href="./" title="Clipsy home"><I.Logo /> Clipsy</a>
-      <input className="proj-name" value={project.name} onChange={(e) => rename(e.target.value)} />
+      <label className="proj"><input className="proj-name" value={project.name} onChange={(e) => rename(e.target.value)} /><I.Pencil /></label>
+      <span className="saved" title="Projects are saved in this browser, never uploaded"><i /> Saved locally</span>
+      <div className="spacer" />
+      <div className="aspect-seg" role="radiogroup" aria-label="Frame shape">
+        {(['16:9', '9:16', '1:1'] as Aspect[]).map((a) => (
+          <button key={a} role="radio" aria-checked={project.aspect === a} className={project.aspect === a ? 'on' : ''} onClick={() => setAspect(a)}
+            title={a === '16:9' ? 'Landscape' : a === '9:16' ? 'Reels / Shorts' : 'Square'}><I.AspectIcon r={a} size={15} />{a}</button>
+        ))}
+      </div>
       <div className="spacer" />
       <button onClick={undo} disabled={!past.length} title="Undo (⌘Z)" className="icon-btn"><I.Undo /></button>
       <button onClick={redo} disabled={!future.length} title="Redo (⇧⌘Z)" className="icon-btn"><I.Redo /></button>
-      <select value={project.aspect} onChange={(e) => setAspect(e.target.value as Aspect)}>
-        <option value="16:9">16:9 Landscape</option>
-        <option value="9:16">9:16 Reels / Shorts</option>
-        <option value="1:1">1:1 Square</option>
-      </select>
       <button onClick={() => confirm('Start a new project?') && resetProject()}><I.NewProject /> New</button>
       <button className="primary" disabled={!projectDuration(project)} onClick={() => setExporting(true)} title="Export video (⌘E)"><I.Rocket /> Export</button>
       {exporting && <ExportDialog onClose={() => setExporting(false)} />}
