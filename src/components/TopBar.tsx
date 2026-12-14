@@ -8,7 +8,7 @@ export function TopBar() {
   const [exporting, setExporting] = useState(false);
   return (
     <header className="topbar">
-      <a className="brand" href="/" title="Clipsy home"><span className="logo">▶</span> Clipsy</a>
+      <a className="brand" href="./" title="Clipsy home"><span className="logo">▶</span> Clipsy</a>
       <input className="proj-name" value={project.name} onChange={(e) => rename(e.target.value)} />
       <div className="spacer" />
       <button onClick={undo} disabled={!past.length} title="Undo (⌘Z)">↶</button>

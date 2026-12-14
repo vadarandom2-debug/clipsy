@@ -3,6 +3,8 @@ import { defineConfig } from 'vite'
 import { resolve } from 'node:path'
 
 export default defineConfig({
+  // relative paths so the site works under any sub-path (GitHub Pages serves it at /clipsy/)
+  base: './',
   plugins: [
     react(),
     {
