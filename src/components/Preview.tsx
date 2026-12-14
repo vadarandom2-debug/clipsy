@@ -52,7 +52,7 @@ export function Preview() {
       <div className="stage-wrap">
         <div className="stage" style={{ aspectRatio: String(ratio), ['--r' as string]: ratio }}>
           {active.map(({ c, t, z, m }) => (
-            <Layer key={c.id} clip={c} media={m} z={z} muted={t.muted} audioOnly={t.kind === 'audio'} />
+            <Layer key={c.id} clip={c} media={m} z={z} muted={t.muted} audioOnly={t.kind === 'audio' || t.hidden} />
           ))}
           {!active.length && <div className="stage-empty">{project.media.length ? 'Drag media onto the timeline' : 'Import media to start'}</div>}
         </div>

@@ -44,6 +44,10 @@ interface State {
   splitAtPlayhead: () => void;
   deleteSelected: () => void;
   addTrack: (kind: Track['kind']) => void;
+  toggleTrack: (id: string, key: 'muted' | 'hidden' | 'locked') => void;
+  deleteTrack: (id: string) => void;
+  rippleDelete: () => void;
+  duplicateSelected: () => void;
   checkpoint: () => void;
   undo: () => void;
   redo: () => void;
@@ -125,9 +129,11 @@ export const useEditor = create<State>()(
       }),
       splitAtPlayhead: () => {
         const { selectedClipId, time, project } = get();
+        const sel = selectedClipId && findClip(project, selectedClipId);
+        if (sel && sel.track.locked) return;
         const targets = selectedClipId
           ? [selectedClipId]
-          : project.tracks.flatMap((t) => t.clips.filter((c) => time > c.start && time < c.start + c.duration).map((c) => c.id));
+          : project.tracks.filter((t) => !t.locked).flatMap((t) => t.clips.filter((c) => time > c.start && time < c.start + c.duration).map((c) => c.id));
         if (!targets.length) return;
         commit((p) => {
           for (const id of targets) {
@@ -143,7 +149,8 @@ export const useEditor = create<State>()(
       },
       deleteSelected: () => {
         const id = get().selectedClipId;
-        if (!id) return;
+        const f = id && findClip(get().project, id);
+        if (!f || f.track.locked) return;
         commit((p) => { for (const t of p.tracks) t.clips = t.clips.filter((c) => c.id !== id); });
         set((s) => void (s.selectedClipId = null));
       },
@@ -152,6 +159,43 @@ export const useEditor = create<State>()(
         const t: Track = { id: nanoid(8), kind, name: `${kind === 'video' ? 'Video' : 'Audio'} ${n}`, clips: [] };
         if (kind === 'video') p.tracks.unshift(t); else p.tracks.push(t);
       }),
+      toggleTrack: (id, key) => commit((p) => {
+        const t = p.tracks.find((t) => t.id === id);
+        if (t) t[key] = !t[key];
+      }),
+      deleteTrack: (id) => commit((p) => {
+        const t = p.tracks.find((t) => t.id === id);
+        if (!t || p.tracks.filter((x) => x.kind === t.kind).length <= 1) return;
+        p.tracks = p.tracks.filter((x) => x.id !== id);
+      }),
+      rippleDelete: () => {
+        const id = get().selectedClipId;
+        const f = id && findClip(get().project, id);
+        if (!f || f.track.locked) return;
+        commit((p) => {
+          const g = findClip(p, id)!;
+          const { start, duration } = g.clip;
+          g.track.clips = g.track.clips.filter((c) => c.id !== id);
+          for (const c of g.track.clips) if (c.start >= start + duration - 0.001) c.start -= duration;
+        });
+        set((s) => void (s.selectedClipId = null));
+      },
+      duplicateSelected: () => {
+        const id = get().selectedClipId;
+        const f = id && findClip(get().project, id);
+        if (!f || f.track.locked) return;
+        const newId = nanoid(8);
+        commit((p) => {
+          const g = findClip(p, id)!;
+          const end = g.clip.start + g.clip.duration;
+          // place right after the original, pushing past any clip in the way
+          let start = end;
+          for (const c of [...g.track.clips].sort((a, b) => a.start - b.start))
+            if (c.start < start + g.clip.duration && c.start + c.duration > start) start = c.start + c.duration;
+          g.track.clips.push({ ...g.clip, id: newId, start });
+        });
+        set((s) => void (s.selectedClipId = newId));
+      },
       checkpoint: () => set((s) => {
         s.past.push(clone(s.project as Project)); s.future = [];
       }),

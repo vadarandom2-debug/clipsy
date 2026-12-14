@@ -48,7 +48,11 @@ function useShortcuts() {
       if (e.code === 'Space') { e.preventDefault(); s.setPlaying(!s.playing); }
       else if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? s.redo() : s.undo(); }
       else if (e.key === 's' && !mod) s.splitAtPlayhead();
+      else if ((e.key === 'Backspace' || e.key === 'Delete') && e.shiftKey) s.rippleDelete();
       else if (e.key === 'Backspace' || e.key === 'Delete') s.deleteSelected();
+      else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); s.duplicateSelected(); }
+      else if (e.key === 'z' && !mod) document.querySelector<HTMLButtonElement>('[title^="Zoom to fit"]')?.click();
+      else if (e.key === 'Escape') s.select(null);
       else if (e.key === 'ArrowLeft') s.setTime(s.time - (e.shiftKey ? 1 : 1 / 30));
       else if (e.key === 'ArrowRight') s.setTime(s.time + (e.shiftKey ? 1 : 1 / 30));
       else if (e.key === 'Home') s.setTime(0);

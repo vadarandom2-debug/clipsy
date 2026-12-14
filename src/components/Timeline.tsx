@@ -1,9 +1,10 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { ClipBody } from './ClipView';
 import { useEditor, projectDuration, findClip } from '../store';
 import { fmtTime } from '../lib/format';
 import type { Clip, Project } from '../types';
 
-const HEAD = 110; // track header width
+const HEAD = 150; // track header width
 
 function snapPoints(p: Project, exclude: string, time: number) {
   const pts = [0, time];
@@ -27,9 +28,42 @@ export function Timeline() {
     return (clientX - el.getBoundingClientRect().left + el.scrollLeft - HEAD) / zoom;
   };
 
+  // keep the playhead in view while playing
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || !playing) return;
+    const x = HEAD + time * zoom;
+    if (x > el.scrollLeft + el.clientWidth - 40 || x < el.scrollLeft + HEAD) el.scrollLeft = x - HEAD - 40;
+  }, [time, playing, zoom]);
+
+  // ctrl/⌘ + wheel zooms around the pointer
+  useEffect(() => {
+    const el = scroller.current!;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const st = useEditor.getState();
+      const t = (e.clientX - el.getBoundingClientRect().left + el.scrollLeft - HEAD) / st.zoom;
+      const z = Math.min(400, Math.max(10, st.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      st.setZoom(z);
+      requestAnimationFrame(() => (el.scrollLeft = t * z + HEAD - (e.clientX - el.getBoundingClientRect().left)));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
+  function fit() {
+    const el = scroller.current!;
+    const d = projectDuration(project);
+    if (!d) return;
+    s.setZoom((el.clientWidth - HEAD - 40) / d);
+    el.scrollLeft = 0;
+  }
+
   function startDrag(e: React.PointerEvent, clip: Clip, mode: 'move' | 'l' | 'r') {
     e.stopPropagation();
     s.select(clip.id);
+    if (findClip(project, clip.id)?.track.locked) return;
     s.checkpoint();
     const media = project.media.find((m) => m.id === clip.mediaId)!;
     const x0 = e.clientX;
@@ -47,7 +81,7 @@ export function Timeline() {
         const row = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-track]') as HTMLElement | null;
         const cur = findClip(st.project, clip.id)!;
         const target = row?.dataset.track && st.project.tracks.find((t) => t.id === row.dataset.track);
-        const tid = target && target.kind === cur.track.kind ? target.id : cur.track.id;
+        const tid = target && target.kind === cur.track.kind && !target.locked ? target.id : cur.track.id;
         st.moveClip(clip.id, tid, start);
       } else if (mode === 'l') {
         const maxShift = orig.duration - 0.1;
@@ -83,9 +117,12 @@ export function Timeline() {
         <span className="tc">{fmtTime(time)} / {fmtTime(projectDuration(project))}</span>
         <button onClick={s.splitAtPlayhead} title="Split (S)">✂ Split</button>
         <button onClick={s.deleteSelected} disabled={!selectedClipId} title="Delete (⌫)">🗑 Delete</button>
+        <button onClick={s.rippleDelete} disabled={!selectedClipId} title="Ripple delete: remove and close the gap (⇧⌫)">⇤ Ripple</button>
+        <button onClick={s.duplicateSelected} disabled={!selectedClipId} title="Duplicate (⌘D)">⧉ Duplicate</button>
         <div className="spacer" />
         <button onClick={() => s.addTrack('video')}>+ Video track</button>
         <button onClick={() => s.addTrack('audio')}>+ Audio track</button>
+        <button onClick={fit} title="Zoom to fit (Z)">⤢ Fit</button>
         <span className="zoom">−<input type="range" min={10} max={400} value={zoom} onChange={(e) => s.setZoom(+e.target.value)} />+</span>
       </div>
       <div className="tl-scroll" ref={scroller} onPointerDown={() => s.select(null)}>
@@ -97,25 +134,36 @@ export function Timeline() {
             ))}
           </div>
           {project.tracks.map((track) => (
-            <div key={track.id} className={'track ' + track.kind} data-track={track.id}
+            <div key={track.id} className={'track ' + track.kind + (track.locked ? ' locked' : '') + (track.hidden || track.muted ? ' dimmed' : '')} data-track={track.id}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 const id = e.dataTransfer.getData('clipsy/media');
                 const m = project.media.find((m) => m.id === id);
-                if (!m) return;
+                if (!m || track.locked) return;
                 if ((m.kind === 'audio') !== (track.kind === 'audio')) return alert(`Drop ${m.kind} on a ${m.kind === 'audio' ? 'audio' : 'video'} track`);
                 s.addClip(track.id, id, Math.max(0, xToTime(e.clientX)));
               }}>
-              <div className="track-head">
-                <span>{track.name}</span>
+              <div className="track-head" onPointerDown={(e) => e.stopPropagation()}>
+                <span className="tname">{track.name}</span>
+                <div className="tbtns">
+                  {track.kind === 'video' && (
+                    <button className={track.hidden ? 'on' : ''} title={track.hidden ? 'Show track' : 'Hide track'} onClick={() => s.toggleTrack(track.id, 'hidden')}>{track.hidden ? '◌' : '◉'}</button>
+                  )}
+                  <button className={track.muted ? 'on' : ''} title={track.muted ? 'Unmute' : 'Mute'} onClick={() => s.toggleTrack(track.id, 'muted')}>{track.muted ? '🔇' : '🔊'}</button>
+                  <button className={track.locked ? 'on' : ''} title={track.locked ? 'Unlock' : 'Lock'} onClick={() => s.toggleTrack(track.id, 'locked')}>{track.locked ? '🔒' : '🔓'}</button>
+                  {project.tracks.filter((t) => t.kind === track.kind).length > 1 && (
+                    <button title="Delete track" onClick={() => (!track.clips.length || confirm(`Delete ${track.name} and its clips?`)) && s.deleteTrack(track.id)}>×</button>
+                  )}
+                </div>
               </div>
               {track.clips.map((c) => {
                 const m = project.media.find((m) => m.id === c.mediaId);
                 return (
                   <div key={c.id} className={'clip ' + (m?.kind ?? '') + (c.id === selectedClipId ? ' sel' : '')}
                     style={{ left: HEAD + c.start * zoom, width: Math.max(4, c.duration * zoom),
-                      backgroundImage: m?.thumb ? `url(${m.thumb})` : undefined }}
+                    }}
                     onPointerDown={(e) => startDrag(e, c, 'move')}>
+                    {m && <ClipBody media={m} clip={c} zoom={zoom} trackHeight={track.kind === 'audio' ? 52 : 64} />}
                     <div className="h l" onPointerDown={(e) => startDrag(e, c, 'l')} />
                     <span className="clip-name">{m?.name}</span>
                     <div className="h r" onPointerDown={(e) => startDrag(e, c, 'r')} />

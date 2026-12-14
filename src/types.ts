@@ -8,6 +8,8 @@ export interface MediaItem {
   width?: number;
   height?: number;
   thumb?: string; // data URL
+  frames?: string[]; // filmstrip thumbs, evenly spaced over duration
+  peaks?: number[]; // audio peaks 0..1, evenly spaced over duration
 }
 
 export interface Clip {
@@ -26,6 +28,8 @@ export interface Track {
   name: string;
   clips: Clip[];
   muted?: boolean;
+  hidden?: boolean;
+  locked?: boolean;
 }
 
 export type Aspect = '16:9' | '9:16' | '1:1';
