@@ -1,8 +1,11 @@
-import { useEditor } from '../store';
+import { useState } from 'react';
+import { useEditor, projectDuration } from '../store';
+import { ExportDialog } from './ExportDialog';
 import type { Aspect } from '../types';
 
 export function TopBar() {
   const { project, rename, setAspect, undo, redo, past, future, resetProject } = useEditor();
+  const [exporting, setExporting] = useState(false);
   return (
     <header className="topbar">
       <div className="brand"><span className="logo">▶</span> Clipsy</div>
@@ -16,7 +19,8 @@ export function TopBar() {
         <option value="1:1">1:1 Square</option>
       </select>
       <button onClick={() => confirm('Start a new project?') && resetProject()}>New</button>
-      <button className="primary" disabled title="Coming in Phase 5">Export</button>
+      <button className="primary" disabled={!projectDuration(project)} onClick={() => setExporting(true)} title="Export video (⌘E)">Export</button>
+      {exporting && <ExportDialog onClose={() => setExporting(false)} />}
     </header>
   );
 }

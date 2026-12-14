@@ -1,6 +1,7 @@
 import { useEditor, projectDuration } from '../store';
-import { DEFAULT_TRANSFORM, RESOLUTIONS, type Project } from '../types';
-import { Compositor, type Layer, type LayerRect } from './Compositor';
+import { RESOLUTIONS, type Project } from '../types';
+import { Compositor, type LayerRect } from './Compositor';
+import { collectLayers } from './layers';
 import { TextRenderer } from './TextRenderer';
 import { fadeAt, sourceTime, speedOf } from '../lib/clip';
 import { MediaPool } from './MediaPool';
@@ -132,34 +133,11 @@ export class Engine {
   private render(p: Project, t: number) {
     const [W, H] = RESOLUTIONS[p.aspect];
     this.compositor.resize(W, H);
-    const layers: Layer[] = [];
-    // tracks[0] is the top layer, so draw from the end
-    for (let i = p.tracks.length - 1; i >= 0; i--) {
-      const track = p.tracks[i];
-      if (track.kind !== 'video' || track.hidden) continue;
-      for (const clip of track.clips) {
-        if (t < clip.start || t >= clip.start + clip.duration) continue;
-        const base = clip.transform ?? DEFAULT_TRANSFORM;
-        const transform = { ...base, opacity: base.opacity * fadeAt(clip, t) };
-        const common = { transform, filter: clip.filter, clipId: clip.id };
-        if (clip.text) {
-          const cv = this.text.get(clip.id, clip.text, W);
-          // text is drawn at its natural pixel size: undo the compositor's fit-to-frame
-          const fit = Math.min(W / cv.width, H / cv.height);
-          layers.push({ ...common, source: cv, key: cv, width: cv.width, height: cv.height, transform: { ...transform, scale: transform.scale / fit } });
-          continue;
-        }
-        const media = p.media.find((m) => m.id === clip.mediaId);
-        if (!media) continue;
-        if (media.kind === 'image') {
-          const img = this.pool.image(media);
-          if (img) layers.push({ ...common, source: img, key: img, width: img.naturalWidth, height: img.naturalHeight });
-        } else {
-          const el = this.pool.existing(clip.id) as HTMLVideoElement | undefined;
-          if (el && el.readyState >= 2) layers.push({ ...common, source: el, key: el, width: el.videoWidth, height: el.videoHeight });
-        }
-      }
-    }
+    const layers = collectLayers(p, t, W, H, {
+      video: (clip) => this.pool.existing(clip.id) as HTMLVideoElement | undefined,
+      image: (m) => this.pool.image(m),
+      text: this.text,
+    });
     this.rects = this.compositor.render(layers);
     this.text.gc(new Set(p.tracks.flatMap((t) => t.clips.filter((c) => c.text).map((c) => c.id))));
     this.onRender();

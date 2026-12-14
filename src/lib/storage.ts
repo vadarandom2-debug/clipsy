@@ -43,3 +43,7 @@ export async function listProjects(): Promise<Project[]> {
   const ps = await Promise.all(all.map((k) => get<Project>(k)));
   return ps.filter(Boolean).sort((a, b) => b!.updatedAt - a!.updatedAt) as Project[];
 }
+
+export async function getMediaBlob(id: string): Promise<Blob | undefined> {
+  return get<Blob>(`media:${id}`);
+}

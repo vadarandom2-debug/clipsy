@@ -35,6 +35,7 @@ function useShortcuts() {
       else if (e.key === 'z' && !mod) document.querySelector<HTMLButtonElement>('[title^="Zoom to fit"]')?.click();
       else if (e.key === 'Escape') s.select(null);
       else if (e.key === 't' && !mod) s.addText();
+      else if (mod && e.key.toLowerCase() === 'e') { e.preventDefault(); document.querySelector<HTMLButtonElement>('[title^="Export video"]')?.click(); }
       else if (e.key === 'ArrowLeft') s.setTime(s.time - (e.shiftKey ? 1 : 1 / 30));
       else if (e.key === 'ArrowRight') s.setTime(s.time + (e.shiftKey ? 1 : 1 / 30));
       else if (e.key === 'Home') s.setTime(0);

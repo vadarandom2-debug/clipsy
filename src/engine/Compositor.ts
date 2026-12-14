@@ -112,11 +112,16 @@ export class Compositor {
     return tex;
   }
 
-  render(layers: Layer[], background = [0, 0, 0, 1]): LayerRect[] {
+  /**
+   * Draw layers. Positions are in logical pixels (logicalW×logicalH, the
+   * project resolution); the canvas may be any size with the same aspect,
+   * so export at 720p/4K scales everything for free.
+   */
+  render(layers: Layer[], logicalW = this.canvas.width, logicalH = this.canvas.height, background = [0, 0, 0, 1]): LayerRect[] {
     const rects: LayerRect[] = [];
     const gl = this.gl;
-    const W = this.canvas.width, H = this.canvas.height;
-    gl.viewport(0, 0, W, H);
+    const W = logicalW, H = logicalH;
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     gl.clearColor(background[0], background[1], background[2], background[3]);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(this.prog);
