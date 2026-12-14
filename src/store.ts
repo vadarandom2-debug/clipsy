@@ -46,6 +46,8 @@ interface State {
   deleteSelected: () => void;
   addTrack: (kind: Track['kind']) => void;
   addText: () => void;
+  addCaptions: (caps: { start: number; end: number; text: string }[], style: import('./types').TextStyle, y: number) => void;
+  styleTrackTexts: (trackId: string, from: string) => void;
   toggleTrack: (id: string, key: 'muted' | 'hidden' | 'locked') => void;
   deleteTrack: (id: string) => void;
   rippleDelete: () => void;
@@ -177,6 +179,28 @@ export const useEditor = create<State>()(
         });
         set((s) => void (s.selectedClipId = id));
       },
+      addCaptions: (caps, style, y) => commit((p) => {
+        // replace an existing captions track, else add one on top
+        let t = p.tracks.find((t) => t.name === 'Captions');
+        if (!t) {
+          t = { id: nanoid(8), kind: 'video', name: 'Captions', clips: [] };
+          p.tracks.unshift(t);
+        }
+        t.clips = caps.map((c) => ({
+          id: nanoid(8), mediaId: TEXT_MEDIA, start: c.start, in: 0, duration: c.end - c.start,
+          text: { ...style, content: c.text },
+          transform: { x: 0, y, scale: 1, rotation: 0, opacity: 1 },
+        }));
+      }),
+      styleTrackTexts: (trackId, from) => commit((p) => {
+        const t = p.tracks.find((t) => t.id === trackId);
+        const src = t?.clips.find((c) => c.id === from);
+        if (!t || !src?.text) return;
+        for (const c of t.clips) if (c.text && c.id !== from) {
+          c.text = { ...src.text, content: c.text.content };
+          c.transform = src.transform ? { ...src.transform } : undefined;
+        }
+      }),
       toggleTrack: (id, key) => commit((p) => {
         const t = p.tracks.find((t) => t.id === id);
         if (t) t[key] = !t[key];

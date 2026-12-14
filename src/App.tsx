@@ -11,6 +11,8 @@ function useAutosave() {
   useEffect(() => {
     loadLastProject().then((p) => p && useEditor.getState().loadProject(p));
     let timer = 0;
+    const flush = () => { clearTimeout(timer); saveProject(useEditor.getState().project); };
+    window.addEventListener('pagehide', flush);
     return useEditor.subscribe((s, prev) => {
       if (s.project === prev.project) return;
       clearTimeout(timer);

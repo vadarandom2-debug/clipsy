@@ -1,13 +1,148 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Clipsy — video editor</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <title>Clipsy — free video editor in your browser</title>
+  <meta name="description" content="Clipsy is a free, private video editor that runs in your browser. Trim, add text and captions, colour-grade and export MP4 — your videos never leave your computer." />
+  <meta property="og:title" content="Clipsy — free video editor in your browser" />
+  <meta property="og:description" content="Edit videos right in your browser. Free, private, no uploads." />
+  <style>
+    :root { --bg:#0b0c10; --panel:#14161d; --line:#262a35; --text:#eef0f5; --dim:#9298a8; --a:#ff4d8d; --b:#7c5cff; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Inter, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    nav { display:flex; align-items:center; justify-content:space-between; padding: 22px 0; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; letter-spacing:-.4px; }
+    .brand img { width:30px; height:30px; }
+    .btn { display:inline-flex; align-items:center; gap:8px; padding: 12px 22px; border-radius: 12px; font-weight: 700; }
+    .btn.primary { background: linear-gradient(135deg, var(--a), var(--b)); box-shadow: 0 10px 40px #ff4d8d40; }
+    .btn.ghost { border: 1px solid var(--line); }
+    .btn.small { padding: 8px 16px; border-radius: 10px; font-size: 14px; }
+    header.hero { text-align:center; padding: 70px 0 40px; position: relative; }
+    header.hero::before { content:''; position:absolute; inset:-120px 0 auto; height: 520px; z-index:-1;
+      background: radial-gradient(600px 300px at 35% 30%, #ff4d8d30, transparent 70%), radial-gradient(600px 300px at 65% 40%, #7c5cff35, transparent 70%); }
+    .pill { display:inline-block; padding:6px 14px; border:1px solid var(--line); border-radius:99px; color: var(--dim); font-size:13px; margin-bottom: 22px; }
+    h1 { font-size: clamp(40px, 7vw, 76px); line-height: 1.02; letter-spacing: -2.5px; margin: 0 0 20px; }
+    h1 span { background: linear-gradient(135deg, var(--a), var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .lead { font-size: 19px; color: var(--dim); max-width: 620px; margin: 0 auto 34px; line-height: 1.55; }
+    .ctas { display:flex; gap:12px; justify-content:center; flex-wrap: wrap; }
+    .mock { margin: 60px auto 0; max-width: 980px; border:1px solid var(--line); border-radius: 18px; background: var(--panel); overflow:hidden; box-shadow: 0 40px 120px #000c; }
+    .mock .bar { height: 34px; border-bottom:1px solid var(--line); display:flex; gap:6px; align-items:center; padding: 0 12px; }
+    .mock .bar i { width:10px; height:10px; border-radius:50%; background:#2c303c; }
+    .mock .body { display:grid; grid-template-columns: 160px 1fr 170px; height: 300px; }
+    .mock .side { border-right:1px solid var(--line); padding: 12px; display:grid; grid-template-columns:1fr 1fr; gap:8px; align-content:start; }
+    .mock .side div { aspect-ratio: 16/9; border-radius: 6px; }
+    .mock .stage { display:grid; place-items:center; background:#0d0e12; }
+    .mock .frame { width: 82%; aspect-ratio:16/9; border-radius: 6px; background: linear-gradient(135deg, #1b3a63, #6b2e7e 60%, #d24a6a); position:relative; display:grid; place-items:end center; padding-bottom: 6%; }
+    .mock .frame b { font-size: clamp(12px, 2vw, 20px); text-shadow: 0 2px 0 #000, 0 0 8px #000; }
+    .mock .props { border-left:1px solid var(--line); padding: 14px; display:grid; gap: 12px; align-content:start; }
+    .mock .props span { height: 6px; border-radius: 3px; background: #2a2e3a; position: relative; }
+    .mock .props span::after { content:''; position:absolute; left:0; top:0; bottom:0; width: var(--w); border-radius:3px; background: var(--a); }
+    .mock .tl { border-top:1px solid var(--line); padding: 10px 12px; display:grid; gap: 6px; }
+    .mock .tl div { height: 22px; border-radius: 5px; }
+    section { padding: 90px 0 20px; }
+    h2 { font-size: 38px; letter-spacing: -1.2px; text-align:center; margin: 0 0 12px; }
+    .sub { text-align:center; color: var(--dim); margin: 0 0 44px; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .card { background: var(--panel); border:1px solid var(--line); border-radius: 16px; padding: 24px; }
+    .card .ic { font-size: 26px; margin-bottom: 12px; }
+    .card h3 { margin: 0 0 8px; font-size: 18px; }
+    .card p { margin: 0; color: var(--dim); line-height: 1.55; font-size: 15px; }
+    .privacy { display:grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items:center; }
+    .privacy ul { list-style:none; padding:0; margin:0; display:grid; gap: 14px; }
+    .privacy li { display:flex; gap: 12px; color: var(--dim); line-height:1.5; }
+    .privacy li b { color: var(--text); }
+    .lock { aspect-ratio: 1.3; border-radius: 20px; border:1px solid var(--line); display:grid; place-items:center; font-size: 90px;
+      background: radial-gradient(circle at 50% 40%, #7c5cff30, transparent 60%), var(--panel); }
+    .keys { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 10px; }
+    .keys div { display:flex; justify-content:space-between; padding: 12px 16px; background: var(--panel); border:1px solid var(--line); border-radius: 10px; color: var(--dim); }
+    kbd { font-family: inherit; color: var(--text); background:#22252f; padding: 2px 8px; border-radius: 6px; border-bottom: 2px solid #101218; }
+    .final { text-align:center; padding: 100px 0; }
+    footer { border-top:1px solid var(--line); padding: 28px 0; color: var(--dim); font-size: 14px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+    @media (max-width: 760px) { .privacy { grid-template-columns: 1fr; } .mock .body { grid-template-columns: 1fr; } .mock .side, .mock .props { display:none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" /> Clipsy</a>
+      <a class="btn primary small" href="/editor">Open editor</a>
+    </nav>
+
+    <header class="hero">
+      <div class="pill">Free · Private · No sign-up</div>
+      <h1>Edit videos <span>right in your browser</span></h1>
+      <p class="lead">Clipsy is a fast, simple video editor. Cut clips, add text and auto captions, fix colours and export MP4 — and your videos never leave your computer.</p>
+      <div class="ctas">
+        <a class="btn primary" href="/editor">Start editing — it's free ▶</a>
+        <a class="btn ghost" href="#features">See what it can do</a>
+      </div>
+
+      <div class="mock" aria-hidden="true">
+        <div class="bar"><i></i><i></i><i></i></div>
+        <div class="body">
+          <div class="side">
+            <div style="background:linear-gradient(135deg,#1b3a63,#6b2e7e)"></div><div style="background:linear-gradient(135deg,#d24a6a,#f2a65a)"></div>
+            <div style="background:linear-gradient(135deg,#2f8a63,#1b3a63)"></div><div style="background:#22252f"></div>
+          </div>
+          <div class="stage"><div class="frame"><b>welcome back to the channel!</b></div></div>
+          <div class="props"><span style="--w:60%"></span><span style="--w:35%"></span><span style="--w:80%"></span><span style="--w:50%"></span><span style="--w:20%"></span></div>
+        </div>
+        <div class="tl">
+          <div style="width:62%;margin-left:4%;background:linear-gradient(90deg,#7c5cff,#b14dff)"></div>
+          <div style="width:78%;margin-left:4%;background:#3b6ea8"></div>
+          <div style="width:70%;margin-left:4%;background:#2f8a63"></div>
+        </div>
+      </div>
+    </header>
+
+    <section id="features">
+      <h2>Everything you need to make a great video</h2>
+      <p class="sub">No installs, no watermarks, no account.</p>
+      <div class="grid">
+        <div class="card"><div class="ic">✂️</div><h3>Simple timeline</h3><p>Drag clips in, trim, split, ripple-delete and snap. Stack as many video and audio tracks as you like.</p></div>
+        <div class="card"><div class="ic">💬</div><h3>Auto captions</h3><p>Turn speech into subtitles in one click. Works in English, Telugu, Hindi and many more languages.</p></div>
+        <div class="card"><div class="ic">🔤</div><h3>Text that pops</h3><p>Titles with outlines or boxes. Move, scale and rotate them right on the video.</p></div>
+        <div class="card"><div class="ic">🎨</div><h3>Colour & speed</h3><p>Vivid, Warm, B&amp;W and more. Brightness, contrast, warmth, plus slow-mo and fast-forward.</p></div>
+        <div class="card"><div class="ic">📱</div><h3>Any shape</h3><p>16:9 for YouTube, 9:16 for Reels and Shorts, 1:1 for posts. Switch any time.</p></div>
+        <div class="card"><div class="ic">⚡</div><h3>MP4 up to 4K</h3><p>Export at 720p, 1080p or 4K and 24–60 fps, with your music and voice mixed in.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="privacy">
+        <div>
+          <h2 style="text-align:left">Your videos stay yours</h2>
+          <ul>
+            <li>🔒 <span><b>No uploads.</b> Editing, captions and export all run on your own computer.</span></li>
+            <li>💾 <span><b>Saved automatically</b> in your browser, so you can close the tab and come back.</span></li>
+            <li>🙅 <span><b>No account, no watermark,</b> no tracking of what you edit.</span></li>
+          </ul>
+        </div>
+        <div class="lock">🔐</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Fast with your keyboard</h2>
+      <p class="sub">The shortcuts you'd expect.</p>
+      <div class="keys">
+        <div>Play / pause <kbd>Space</kbd></div><div>Split <kbd>S</kbd></div><div>Add text <kbd>T</kbd></div>
+        <div>Undo <kbd>⌘ Z</kbd></div><div>Duplicate <kbd>⌘ D</kbd></div><div>Ripple delete <kbd>⇧ ⌫</kbd></div>
+        <div>Zoom to fit <kbd>Z</kbd></div><div>Export <kbd>⌘ E</kbd></div><div>Step a frame <kbd>← →</kbd></div>
+      </div>
+    </section>
+
+    <div class="final">
+      <h2>Ready to make something?</h2>
+      <p class="sub">Works best in Chrome or Edge on a laptop or desktop.</p>
+      <a class="btn primary" href="/editor">Open Clipsy ▶</a>
+    </div>
+
+    <footer><span>© 2026 Clipsy</span><span>Made for creators. Runs in your browser.</span></footer>
+  </div>
+</body>
 </html>

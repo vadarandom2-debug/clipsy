@@ -94,6 +94,11 @@ export function Inspector() {
               <label><input type="checkbox" checked={!!clip.text.stroke} onChange={(e) => { checkpoint(); setText({ stroke: e.target.checked ? '#000000' : null }); }} /> Outline</label>
               <label><input type="checkbox" checked={!!clip.text.background} onChange={(e) => { checkpoint(); setText({ background: e.target.checked ? '#000000aa' : null }); }} /> Box</label>
             </div>
+            {track.clips.filter((c) => c.text).length > 1 && (
+              <button onClick={() => useEditor.getState().styleTrackTexts(track.id, clip.id)} title="Copy this font, colour, size and position to every text on this track">
+                Apply style to all {track.clips.filter((c) => c.text).length} on this track
+              </button>
+            )}
             <div className="seg">
               {(['left', 'center', 'right'] as const).map((a) => (
                 <button key={a} className={clip.text!.align === a ? 'on' : ''} onClick={() => { checkpoint(); setText({ align: a }); }}>{a}</button>

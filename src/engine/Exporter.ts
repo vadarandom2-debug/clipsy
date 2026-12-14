@@ -4,8 +4,9 @@ import {
 } from 'mediabunny';
 import { RESOLUTIONS, type Clip, type MediaItem, type Project } from '../types';
 import { projectDuration } from '../store';
-import { sourceTime, speedOf } from '../lib/clip';
-import { getMediaBlob, getMediaUrl } from '../lib/storage';
+import { sourceTime } from '../lib/clip';
+import { mixdown } from './mixdown';
+import { getMediaUrl } from '../lib/storage';
 import { Compositor } from './Compositor';
 import { TextRenderer } from './TextRenderer';
 import { collectLayers } from './layers';
@@ -150,39 +151,3 @@ function once(el: HTMLMediaElement, ev: string) {
   });
 }
 
-/** Render every audible clip into one stereo buffer with Web Audio, offline. */
-async function mixdown(p: Project, duration: number): Promise<AudioBuffer | null> {
-  const rate = 48000;
-  const ctx = new OfflineAudioContext(2, Math.ceil(duration * rate), rate);
-  const decoded = new Map<string, AudioBuffer | null>();
-  let any = false;
-  for (const track of p.tracks) {
-    if (track.muted) continue;
-    for (const clip of track.clips) {
-      const m = p.media.find((m) => m.id === clip.mediaId);
-      if (clip.text || !m || m.kind === 'image') continue;
-      if (!decoded.has(m.id)) {
-        const blob = await getMediaBlob(m.id);
-        decoded.set(m.id, blob ? await ctx.decodeAudioData(await blob.arrayBuffer()).catch(() => null) : null);
-      }
-      const buf = decoded.get(m.id);
-      if (!buf) continue; // video without an audio track
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.playbackRate.value = speedOf(clip);
-      const gain = ctx.createGain();
-      const vol = clip.volume ?? 1;
-      const end = clip.start + clip.duration;
-      gain.gain.setValueAtTime(clip.fadeIn ? 0 : vol, clip.start);
-      if (clip.fadeIn) gain.gain.linearRampToValueAtTime(vol, clip.start + clip.fadeIn);
-      if (clip.fadeOut) {
-        gain.gain.setValueAtTime(vol, end - clip.fadeOut);
-        gain.gain.linearRampToValueAtTime(0, end);
-      }
-      src.connect(gain).connect(ctx.destination);
-      src.start(clip.start, clip.in, clip.duration * speedOf(clip));
-      any = true;
-    }
-  }
-  return any ? ctx.startRendering() : null;
-}

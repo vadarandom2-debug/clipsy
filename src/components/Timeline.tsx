@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { CaptionsDialog } from './CaptionsDialog';
 import { ClipBody } from './ClipView';
 import { isStill, maxDuration, speedOf } from '../lib/clip';
 import { useEditor, projectDuration, findClip } from '../store';
@@ -21,6 +22,7 @@ export function Timeline() {
   const s = useEditor();
   const { project, zoom, time, playing, selectedClipId } = s;
   const scroller = useRef<HTMLDivElement>(null);
+  const [captioning, setCaptioning] = useState(false);
   const total = Math.max(projectDuration(project) + 10, 30);
   const width = total * zoom;
 
@@ -124,6 +126,8 @@ export function Timeline() {
         <button onClick={s.duplicateSelected} disabled={!selectedClipId} title="Duplicate (⌘D)">⧉ Duplicate</button>
         <div className="spacer" />
         <button onClick={s.addText} title="Add text (T)">T+ Text</button>
+        <button onClick={() => setCaptioning(true)} title="Generate subtitles from speech">💬 Captions</button>
+        {captioning && <CaptionsDialog onClose={() => setCaptioning(false)} />}
         <button onClick={() => s.addTrack('video')}>+ Video track</button>
         <button onClick={() => s.addTrack('audio')}>+ Audio track</button>
         <button onClick={fit} title="Zoom to fit (Z)">⤢ Fit</button>
