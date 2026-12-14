@@ -30,7 +30,55 @@ export interface Clip {
   duration: number; // length on timeline (s)
   transform?: Transform;
   volume?: number; // 0..2, default 1
+  speed?: number; // 0.25..4, default 1
+  fadeIn?: number; // seconds
+  fadeOut?: number; // seconds
+  filter?: Filter;
+  text?: TextStyle; // present => this is a text clip (mediaId is TEXT_MEDIA)
 }
+
+export const TEXT_MEDIA = 'text';
+
+export interface Filter {
+  brightness: number; // -1..1
+  contrast: number; // 0..2
+  saturation: number; // 0..2
+  temperature: number; // -1..1 (cool..warm)
+}
+
+export const DEFAULT_FILTER: Filter = { brightness: 0, contrast: 1, saturation: 1, temperature: 0 };
+
+export const FILTER_PRESETS: Record<string, Filter> = {
+  None: DEFAULT_FILTER,
+  Vivid: { brightness: 0.03, contrast: 1.15, saturation: 1.4, temperature: 0 },
+  Warm: { brightness: 0.02, contrast: 1.05, saturation: 1.1, temperature: 0.35 },
+  Cool: { brightness: 0, contrast: 1.05, saturation: 0.95, temperature: -0.35 },
+  'B&W': { brightness: 0, contrast: 1.2, saturation: 0, temperature: 0 },
+  Faded: { brightness: 0.08, contrast: 0.8, saturation: 0.7, temperature: 0.1 },
+  Drama: { brightness: -0.05, contrast: 1.35, saturation: 0.85, temperature: -0.1 },
+};
+
+export interface TextStyle {
+  content: string;
+  font: string;
+  size: number; // px at output resolution
+  color: string;
+  weight: number;
+  align: 'left' | 'center' | 'right';
+  background: string | null;
+  stroke: string | null;
+}
+
+export const DEFAULT_TEXT: TextStyle = {
+  content: 'Your text',
+  font: 'Inter, system-ui, sans-serif',
+  size: 96,
+  color: '#ffffff',
+  weight: 800,
+  align: 'center',
+  background: null,
+  stroke: '#000000',
+};
 
 export type TrackKind = 'video' | 'audio';
 

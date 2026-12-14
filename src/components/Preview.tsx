@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useEditor } from '../store';
 import { Engine } from '../engine/Engine';
 import { RESOLUTIONS } from '../types';
+import { StageOverlay } from './StageOverlay';
 
 export function Preview() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
+  const [eng, setEng] = useState<Engine | null>(null);
+  const [stage, setStage] = useState<HTMLDivElement | null>(null);
+  const [, force] = useState(0);
   const [error, setError] = useState<string>();
   const [fps, setFps] = useState(0);
   const aspect = useEditor((s) => s.project.aspect);
@@ -18,11 +22,20 @@ export function Preview() {
     try {
       engine.current = new Engine(canvas.current!);
       (window as unknown as { clipsyEngine: Engine }).clipsyEngine = engine.current;
+      setEng(engine.current);
     } catch (e) {
       setError((e as Error).message);
     }
     return () => engine.current?.destroy();
   }, []);
+
+  // keep handle positions right when the stage is resized
+  useEffect(() => {
+    if (!stage) return;
+    const ro = new ResizeObserver(() => force((n) => n + 1));
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, [stage]);
 
   useEffect(() => {
     if (!playing) return;
@@ -33,8 +46,9 @@ export function Preview() {
   return (
     <section className="preview">
       <div className="stage-wrap">
-        <div className="stage" style={{ aspectRatio: `${W} / ${H}`, ['--r' as string]: W / H }}>
+        <div className="stage" ref={setStage} style={{ aspectRatio: `${W} / ${H}`, ['--r' as string]: W / H }}>
           <canvas ref={canvas} className="layer" width={W} height={H} />
+          <StageOverlay engine={eng} outW={W} stage={stage} />
           {error && <div className="stage-empty">{error}</div>}
           {!error && empty && <div className="stage-empty">{hasMedia ? 'Drag media onto the timeline' : 'Import media to start'}</div>}
           {playing && <div className="fps">{fps} fps · {W}×{H}</div>}

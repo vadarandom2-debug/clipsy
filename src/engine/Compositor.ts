@@ -1,4 +1,4 @@
-import type { Transform } from '../types';
+import { DEFAULT_FILTER, type Filter, type Transform } from '../types';
 
 export interface Layer {
   source: TexImageSource;
@@ -6,7 +6,12 @@ export interface Layer {
   width: number;
   height: number;
   transform: Transform;
+  filter?: Filter;
+  clipId?: string;
 }
+
+/** Where a layer landed on the output, in output pixels (for hit-testing and handles). */
+export interface LayerRect { clipId: string; cx: number; cy: number; w: number; h: number; rotation: number }
 
 const VS = `#version 300 es
 in vec2 a_pos;
@@ -26,11 +31,16 @@ const FS = `#version 300 es
 precision mediump float;
 in vec2 v_uv;
 uniform sampler2D u_tex;
-uniform float u_opacity;
+uniform float u_opacity, u_bright, u_contrast, u_sat, u_temp;
 out vec4 outColor;
 void main() {
   vec4 c = texture(u_tex, v_uv);
-  outColor = vec4(c.rgb, c.a * u_opacity);
+  vec3 rgb = c.rgb + u_bright;
+  rgb = (rgb - 0.5) * u_contrast + 0.5;
+  float l = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+  rgb = mix(vec3(l), rgb, u_sat);
+  rgb += vec3(0.12, 0.03, -0.12) * u_temp;
+  outColor = vec4(clamp(rgb, 0.0, 1.0), c.a * u_opacity);
 }`;
 
 function compile(gl: WebGL2RenderingContext, type: number, src: string) {
@@ -61,7 +71,7 @@ export class Compositor {
     gl.linkProgram(p);
     this.prog = p;
     this.u = Object.fromEntries(
-      ['u_res', 'u_center', 'u_size', 'u_rot', 'u_tex', 'u_opacity'].map((n) => [n, gl.getUniformLocation(p, n)!]),
+      ['u_res', 'u_center', 'u_size', 'u_rot', 'u_tex', 'u_opacity', 'u_bright', 'u_contrast', 'u_sat', 'u_temp'].map((n) => [n, gl.getUniformLocation(p, n)!]),
     );
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -102,7 +112,8 @@ export class Compositor {
     return tex;
   }
 
-  render(layers: Layer[], background = [0, 0, 0, 1]) {
+  render(layers: Layer[], background = [0, 0, 0, 1]): LayerRect[] {
+    const rects: LayerRect[] = [];
     const gl = this.gl;
     const W = this.canvas.width, H = this.canvas.height;
     gl.viewport(0, 0, W, H);
@@ -120,7 +131,14 @@ export class Compositor {
       gl.uniform2f(this.u.u_size, l.width * fit, l.height * fit);
       gl.uniform1f(this.u.u_rot, (l.transform.rotation * Math.PI) / 180);
       gl.uniform1f(this.u.u_opacity, l.transform.opacity);
+      const f = l.filter ?? DEFAULT_FILTER;
+      gl.uniform1f(this.u.u_bright, f.brightness);
+      gl.uniform1f(this.u.u_contrast, f.contrast);
+      gl.uniform1f(this.u.u_sat, f.saturation);
+      gl.uniform1f(this.u.u_temp, f.temperature);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (l.clipId) rects.push({ clipId: l.clipId, cx: W / 2 + l.transform.x, cy: H / 2 + l.transform.y, w: l.width * fit, h: l.height * fit, rotation: l.transform.rotation });
     }
+    return rects;
   }
 }

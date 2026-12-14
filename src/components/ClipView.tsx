@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Clip, MediaItem } from '../types';
+import { speedOf } from '../lib/clip';
 
 const MAX_CANVAS = 8000;
 
@@ -19,14 +20,14 @@ function Waveform({ media, clip, zoom, height, color }: { media: MediaItem; clip
     const perSec = peaks.length / media.duration;
     const mid = height / 2;
     for (let x = 0; x < w; x += 2) {
-      const t0 = clip.in + (x / w) * clip.duration;
-      const t1 = clip.in + ((x + 2) / w) * clip.duration;
+      const t0 = clip.in + (x / w) * clip.duration * speedOf(clip);
+      const t1 = clip.in + ((x + 2) / w) * clip.duration * speedOf(clip);
       let p = 0;
       for (let i = Math.floor(t0 * perSec), e = Math.max(i + 1, Math.floor(t1 * perSec)); i < e && i < peaks.length; i++) p = Math.max(p, peaks[i]);
       const h = Math.max(1, p * (height - 2));
       g.fillRect(x, mid - h / 2, 1.4, h);
     }
-  }, [media, clip.in, clip.duration, w, height, color]);
+  }, [media, clip, w, height, color]);
   if (!media.peaks) return null;
   return <canvas ref={ref} className="wave" style={{ width: w, height }} />;
 }
@@ -41,7 +42,7 @@ function Filmstrip({ media, clip, zoom, height }: { media: MediaItem; clip: Clip
   return (
     <div className="strip" style={{ height }}>
       {Array.from({ length: count }, (_, i) => {
-        const t = clip.in + ((i * tileW + tileW / 2) / zoom);
+        const t = clip.in + ((i * tileW + tileW / 2) / zoom) * speedOf(clip);
         const idx = media.kind === 'image' ? 0 : Math.min(frames.length - 1, Math.max(0, Math.floor((t / media.duration) * frames.length)));
         return <img key={i} src={frames[idx]} style={{ width: tileW, height }} alt="" draggable={false} />;
       })}

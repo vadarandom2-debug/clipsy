@@ -34,6 +34,7 @@ function useShortcuts() {
       else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); s.duplicateSelected(); }
       else if (e.key === 'z' && !mod) document.querySelector<HTMLButtonElement>('[title^="Zoom to fit"]')?.click();
       else if (e.key === 'Escape') s.select(null);
+      else if (e.key === 't' && !mod) s.addText();
       else if (e.key === 'ArrowLeft') s.setTime(s.time - (e.shiftKey ? 1 : 1 / 30));
       else if (e.key === 'ArrowRight') s.setTime(s.time + (e.shiftKey ? 1 : 1 / 30));
       else if (e.key === 'Home') s.setTime(0);

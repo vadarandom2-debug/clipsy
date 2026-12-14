@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import { nanoid } from 'nanoid';
 import { current, isDraft } from 'immer';
-import type { Aspect, Clip, MediaItem, Project, Track } from './types';
+import { DEFAULT_TEXT, TEXT_MEDIA, type Aspect, type Clip, type MediaItem, type Project, type Track } from './types';
+import { speedOf } from './lib/clip';
 
 const newProject = (): Project => ({
   id: nanoid(10),
@@ -44,6 +45,7 @@ interface State {
   splitAtPlayhead: () => void;
   deleteSelected: () => void;
   addTrack: (kind: Track['kind']) => void;
+  addText: () => void;
   toggleTrack: (id: string, key: 'muted' | 'hidden' | 'locked') => void;
   deleteTrack: (id: string) => void;
   rippleDelete: () => void;
@@ -142,7 +144,8 @@ export const useEditor = create<State>()(
             const c = f.clip;
             const cut = time - c.start;
             if (cut <= 0.05 || cut >= c.duration - 0.05) continue;
-            f.track.clips.push({ id: nanoid(8), mediaId: c.mediaId, start: time, in: c.in + cut, duration: c.duration - cut });
+            f.track.clips.push({ ...structuredClone(current(c)), id: nanoid(8), start: time, in: c.in + cut * speedOf(c), duration: c.duration - cut, fadeIn: 0 });
+            c.fadeOut = 0;
             c.duration = cut;
           }
         });
@@ -159,6 +162,21 @@ export const useEditor = create<State>()(
         const t: Track = { id: nanoid(8), kind, name: `${kind === 'video' ? 'Video' : 'Audio'} ${n}`, clips: [] };
         if (kind === 'video') p.tracks.unshift(t); else p.tracks.push(t);
       }),
+      addText: () => {
+        const id = nanoid(8);
+        const { time } = get();
+        commit((p) => {
+          // put text on the top video track if the playhead is free there, else on a new top track
+          let t = p.tracks.find((t) => t.kind === 'video' && !t.locked);
+          const busy = t?.clips.some((c) => time < c.start + c.duration && time + 5 > c.start);
+          if (!t || busy) {
+            t = { id: nanoid(8), kind: 'video', name: 'Text ' + (p.tracks.filter((t) => t.name.startsWith('Text')).length + 1), clips: [] };
+            p.tracks.unshift(t);
+          }
+          t.clips.push({ id, mediaId: TEXT_MEDIA, start: time, in: 0, duration: 5, text: { ...DEFAULT_TEXT } });
+        });
+        set((s) => void (s.selectedClipId = id));
+      },
       toggleTrack: (id, key) => commit((p) => {
         const t = p.tracks.find((t) => t.id === id);
         if (t) t[key] = !t[key];

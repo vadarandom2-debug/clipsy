@@ -25,7 +25,7 @@ button.primary { background: linear-gradient(135deg, var(--accent), var(--accent
 .proj-name { background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 4px 8px; margin-left: 12px; width: 220px; }
 .proj-name:hover, .proj-name:focus { border-color: var(--line); outline: none; }
 
-.main { display: grid; grid-template-columns: 240px minmax(0, 1fr) 240px; min-height: 0; }
+.main { display: grid; grid-template-columns: 240px minmax(0, 1fr) 280px; min-height: 0; }
 .panel { background: var(--panel); display: flex; flex-direction: column; min-height: 0; overflow: auto; }
 .media-bin { border-right: 1px solid var(--line); }
 .media-bin.over { outline: 2px dashed var(--accent); outline-offset: -6px; }
@@ -72,6 +72,7 @@ button.primary { background: linear-gradient(135deg, var(--accent), var(--accent
 .clip { position: absolute; top: 5px; bottom: 5px; border-radius: 6px; background: var(--video); border: 1px solid #ffffff22; cursor: grab; overflow: hidden; display: flex; align-items: flex-end; touch-action: none; }
 .clip.audio { background: var(--audio); }
 .clip.image { background-color: #8a5a2f; }
+.clip.text { background: linear-gradient(135deg, #7c5cff, #b14dff); }
 .clip.sel { outline: 2px solid #fff; z-index: 1; }
 .clip-name { font-size: 10px; padding: 2px 8px; background: #0008; border-radius: 0 4px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .clip .h { position: absolute; top: 0; bottom: 0; width: 7px; cursor: ew-resize; z-index: 1; }
@@ -93,3 +94,29 @@ button.primary { background: linear-gradient(135deg, var(--accent), var(--accent
 .wave-band { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: #0005; pointer-events: none; }
 .clip-name { position: absolute; left: 0; top: 0; border-radius: 0 0 4px 0; }
 .fps { position: absolute; right: 8px; top: 8px; font-size: 10px; background: #000a; padding: 2px 6px; border-radius: 4px; color: #9f9; font-variant-numeric: tabular-nums; }
+.inspector { overflow-y: auto; }
+.section { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; }
+.section-head { display: flex; justify-content: space-between; font-weight: 600; font-size: 12px; color: var(--text); }
+.link { background: none; border: 0; color: var(--accent); padding: 0; font-size: 11px; }
+.slider { display: grid; grid-template-columns: 66px 1fr 44px; align-items: center; gap: 6px; color: var(--dim); font-size: 11px; }
+.slider input { width: 100%; accent-color: var(--accent); }
+.slider em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+.seg, .presets { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button, .presets button { padding: 3px 8px; font-size: 11px; text-transform: capitalize; }
+.seg button.on, .presets button.on { background: var(--accent); border-color: var(--accent); }
+.row { display: flex; gap: 6px; align-items: center; }
+.row select { flex: 1; }
+.row.colors { justify-content: space-between; color: var(--dim); font-size: 11px; }
+.row.colors label { display: flex; align-items: center; gap: 4px; }
+input[type=color] { width: 26px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: none; }
+textarea { width: 100%; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; color: inherit; font: inherit; padding: 6px; resize: vertical; }
+.overlay { position: absolute; inset: 0; z-index: 5; }
+.selbox { position: absolute; outline: 1.5px solid #fff; box-shadow: 0 0 0 1px #0006; cursor: move; transform-origin: center; }
+.selbox .hd { position: absolute; width: 10px; height: 10px; background: #fff; border: 1px solid #0008; border-radius: 2px; }
+.hd.nw { left: -5px; top: -5px; cursor: nwse-resize; } .hd.se { right: -5px; bottom: -5px; cursor: nwse-resize; }
+.hd.ne { right: -5px; top: -5px; cursor: nesw-resize; } .hd.sw { left: -5px; bottom: -5px; cursor: nesw-resize; }
+.selbox .rot { position: absolute; left: 50%; top: -28px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; cursor: grab; }
+.selbox .rot::after { content: ''; position: absolute; left: 4px; top: 12px; width: 1.5px; height: 14px; background: #fff; }
+.stage-empty, .fps { pointer-events: none; z-index: 6; }
+.stage { overflow: visible; }
+.stage-wrap { overflow: hidden; }

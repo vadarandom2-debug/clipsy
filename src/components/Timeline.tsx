@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ClipBody } from './ClipView';
+import { isStill, maxDuration, speedOf } from '../lib/clip';
 import { useEditor, projectDuration, findClip } from '../store';
 import { fmtTime } from '../lib/format';
 import type { Clip, Project } from '../types';
@@ -65,7 +66,9 @@ export function Timeline() {
     s.select(clip.id);
     if (findClip(project, clip.id)?.track.locked) return;
     s.checkpoint();
-    const media = project.media.find((m) => m.id === clip.mediaId)!;
+    const media = project.media.find((m) => m.id === clip.mediaId);
+    const still = isStill(clip, media);
+    const sp = speedOf(clip);
     const x0 = e.clientX;
     const orig = { ...clip };
     const pts = snapPoints(project, clip.id, time);
@@ -85,11 +88,11 @@ export function Timeline() {
         st.moveClip(clip.id, tid, start);
       } else if (mode === 'l') {
         const maxShift = orig.duration - 0.1;
-        let shift = Math.min(maxShift, Math.max(dt, media.kind === 'image' ? -orig.start : -Math.min(orig.in, orig.start)));
+        let shift = Math.min(maxShift, Math.max(dt, still ? -orig.start : -Math.min(orig.in / sp, orig.start)));
         shift = snap(orig.start + shift, pts, tol) - orig.start;
-        st.updateClip(clip.id, { start: orig.start + shift, in: Math.max(0, orig.in + shift), duration: orig.duration - shift }, false);
+        st.updateClip(clip.id, { start: orig.start + shift, in: still ? 0 : Math.max(0, orig.in + shift * sp), duration: orig.duration - shift }, false);
       } else {
-        const maxDur = media.kind === 'image' ? 3600 : media.duration - orig.in;
+        const maxDur = maxDuration(orig, media);
         let end = snap(orig.start + orig.duration + dt, pts, tol);
         st.updateClip(clip.id, { duration: Math.min(maxDur, Math.max(0.1, end - orig.start)) }, false);
       }
@@ -120,6 +123,7 @@ export function Timeline() {
         <button onClick={s.rippleDelete} disabled={!selectedClipId} title="Ripple delete: remove and close the gap (⇧⌫)">⇤ Ripple</button>
         <button onClick={s.duplicateSelected} disabled={!selectedClipId} title="Duplicate (⌘D)">⧉ Duplicate</button>
         <div className="spacer" />
+        <button onClick={s.addText} title="Add text (T)">T+ Text</button>
         <button onClick={() => s.addTrack('video')}>+ Video track</button>
         <button onClick={() => s.addTrack('audio')}>+ Audio track</button>
         <button onClick={fit} title="Zoom to fit (Z)">⤢ Fit</button>
@@ -159,13 +163,13 @@ export function Timeline() {
               {track.clips.map((c) => {
                 const m = project.media.find((m) => m.id === c.mediaId);
                 return (
-                  <div key={c.id} className={'clip ' + (m?.kind ?? '') + (c.id === selectedClipId ? ' sel' : '')}
+                  <div key={c.id} className={'clip ' + (c.text ? 'text' : m?.kind ?? '') + (c.id === selectedClipId ? ' sel' : '')}
                     style={{ left: HEAD + c.start * zoom, width: Math.max(4, c.duration * zoom),
                     }}
                     onPointerDown={(e) => startDrag(e, c, 'move')}>
                     {m && <ClipBody media={m} clip={c} zoom={zoom} trackHeight={track.kind === 'audio' ? 52 : 64} />}
                     <div className="h l" onPointerDown={(e) => startDrag(e, c, 'l')} />
-                    <span className="clip-name">{m?.name}</span>
+                    <span className="clip-name">{c.text ? 'T  ' + c.text.content : m?.name}{speedOf(c) !== 1 ? `  ${speedOf(c)}×` : ''}</span>
                     <div className="h r" onPointerDown={(e) => startDrag(e, c, 'r')} />
                   </div>
                 );
