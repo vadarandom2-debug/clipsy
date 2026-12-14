@@ -31,6 +31,7 @@ export class Engine {
   constructor(canvas: HTMLCanvasElement) {
     this.compositor = new Compositor(canvas);
     this.pool.onFrameReady = () => (this.dirty = true);
+    this.text.onFontLoaded = () => (this.dirty = true);
     this.unsub = useEditor.subscribe((s, prev) => {
       if (s.project !== prev.project || s.time !== prev.time) this.dirty = true;
       if (s.project.media !== prev.project.media) this.preload(s.project);

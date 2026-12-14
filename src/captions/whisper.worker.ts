@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { pipeline, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
 
-export type WorkerIn = { audio: Float32Array; model: string; language: string | null };
+export type WorkerIn = { audio: Float32Array; model: string; language: string | null; wasmQ8Only?: boolean };
 export type WorkerOut =
   | { type: 'loading'; progress: number; file?: string }
   | { type: 'transcribing' }
@@ -11,7 +11,7 @@ export type WorkerOut =
 const post = (m: WorkerOut) => (self as unknown as Worker).postMessage(m);
 let cached: { model: string; asr: AutomaticSpeechRecognitionPipeline } | null = null;
 
-async function load(model: string) {
+async function load(model: string, wasmQ8Only = false) {
   if (cached?.model === model) return cached.asr;
   const files = new Map<string, { loaded: number; total: number }>();
   const progress_callback = (p: { status: string; file?: string; loaded?: number; total?: number }) => {
@@ -21,11 +21,12 @@ async function load(model: string) {
     for (const f of files.values()) { l += f.loaded; t += f.total; }
     post({ type: 'loading', progress: t ? l / t : 0, file: p.file });
   };
-  const hasGPU = 'gpu' in navigator && !!(await (navigator as unknown as { gpu: { requestAdapter(): Promise<unknown> } }).gpu.requestAdapter().catch(() => null));
+  const hasGPU = !wasmQ8Only && 'gpu' in navigator && !!(await (navigator as unknown as { gpu: { requestAdapter(): Promise<unknown> } }).gpu.requestAdapter().catch(() => null));
   let asr: AutomaticSpeechRecognitionPipeline;
   try {
     asr = await pipeline('automatic-speech-recognition', model, hasGPU
-      ? { device: 'webgpu', dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' }, progress_callback }
+      // q4 decoders loop on repeated syllables on WebGPU; fp16 is reliable and still fast
+      ? { device: 'webgpu', dtype: { encoder_model: 'fp16', decoder_model_merged: 'fp16' }, progress_callback }
       : { device: 'wasm', dtype: 'q8', progress_callback }) as AutomaticSpeechRecognitionPipeline;
   } catch (e) {
     if (!hasGPU) throw e;
@@ -37,8 +38,8 @@ async function load(model: string) {
 
 self.onmessage = async (e: MessageEvent<WorkerIn>) => {
   try {
-    const { audio, model, language } = e.data;
-    const asr = await load(model);
+    const { audio, model, language, wasmQ8Only } = e.data;
+    const asr = await load(model, wasmQ8Only);
     post({ type: 'transcribing' });
     const out = await asr(audio, {
       chunk_length_s: 30,

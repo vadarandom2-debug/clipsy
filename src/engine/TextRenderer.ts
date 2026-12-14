@@ -7,9 +7,18 @@ import type { TextStyle } from '../types';
  */
 export class TextRenderer {
   private cache = new Map<string, { canvas: HTMLCanvasElement; key: string }>();
+  private loading = new Set<string>();
+  /** Called when a font finishes loading, so the frame can be redrawn with it. */
+  onFontLoaded: () => void = () => {};
 
   get(clipId: string, style: TextStyle, outW: number): HTMLCanvasElement {
-    const key = JSON.stringify(style) + outW;
+    const font = fontOf(style);
+    if (!document.fonts.check(font, style.content) && !this.loading.has(font + style.content)) {
+      const k = font + style.content;
+      this.loading.add(k);
+      document.fonts.load(font, style.content).then(() => { this.cache.clear(); this.onFontLoaded(); }).finally(() => this.loading.delete(k));
+    }
+    const key = JSON.stringify(style) + outW + document.fonts.size;
     const hit = this.cache.get(clipId);
     if (hit && hit.key === key) return hit.canvas;
     const canvas = hit?.canvas ?? document.createElement('canvas');
@@ -23,9 +32,16 @@ export class TextRenderer {
   }
 }
 
+const fontOf = (s: TextStyle) => `${s.weight} ${s.size}px ${s.font}`;
+
+/** Make sure every font used by these texts is loaded (used before export). */
+export async function loadFonts(styles: TextStyle[]) {
+  await Promise.all(styles.map((s) => document.fonts.load(fontOf(s), s.content).catch(() => [])));
+}
+
 function draw(c: HTMLCanvasElement, s: TextStyle, outW: number) {
   const g = c.getContext('2d')!;
-  const font = `${s.weight} ${s.size}px ${s.font}`;
+  const font = fontOf(s);
   g.font = font;
   const lines = (s.content || ' ').split('\n');
   const lineH = s.size * 1.2;

@@ -8,7 +8,7 @@ import { sourceTime } from '../lib/clip';
 import { mixdown } from './mixdown';
 import { getMediaUrl } from '../lib/storage';
 import { Compositor } from './Compositor';
-import { TextRenderer } from './TextRenderer';
+import { TextRenderer, loadFonts } from './TextRenderer';
 import { collectLayers } from './layers';
 
 export interface ExportOptions {
@@ -50,6 +50,7 @@ export async function exportProject(p: Project, opts: ExportOptions, onProgress:
   const text = new TextRenderer();
   const sources = new ExportSources(p);
   await sources.loadImages();
+  await loadFonts(p.tracks.flatMap((t) => t.clips.flatMap((c) => (c.text ? [c.text] : []))));
 
   const target = new BufferTarget();
   const output = new Output({ format: mp4 ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(), target });

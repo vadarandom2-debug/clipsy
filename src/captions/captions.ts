@@ -14,11 +14,20 @@ export const LANGUAGES: [string | null, string][] = [
   ['german', 'German'], ['spanish', 'Spanish'], ['french', 'French'], ['arabic', 'Arabic'], ['japanese', 'Japanese'],
 ];
 
-export const MODELS = [
+export interface ModelInfo { id: string; name: string; note: string; teluguOnly?: boolean; wasmQ8Only?: boolean }
+
+export const MODELS: ModelInfo[] = [
   { id: 'onnx-community/whisper-tiny', name: 'Fast', note: '~45 MB download, rougher' },
   { id: 'onnx-community/whisper-base', name: 'Balanced', note: '~80 MB download' },
   { id: 'onnx-community/whisper-small', name: 'Accurate', note: '~250 MB download, slow without a GPU' },
+  {
+    id: 'John-Elliot/whisper-telugu-small-onnx', name: 'Telugu',
+    note: '~290 MB download. Trained on Telugu speech (IIT Madras SPRING Lab), much better for Telugu, Telugu only',
+    teluguOnly: true, wasmQ8Only: true,
+  },
 ];
+
+export const TELUGU_FONT = '"Anek Telugu", "Noto Sans Telugu", sans-serif';
 
 /**
  * Whisper gives sentence-ish chunks; break them into short on-screen lines,

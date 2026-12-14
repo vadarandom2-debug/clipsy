@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useEditor, projectDuration } from '../store';
 import { RESOLUTIONS } from '../types';
 import { mixdown } from '../engine/mixdown';
-import { CAPTION_STYLES, LANGUAGES, MODELS, toCaptions, type Caption } from '../captions/captions';
+import { CAPTION_STYLES, LANGUAGES, MODELS, TELUGU_FONT, toCaptions, type Caption } from '../captions/captions';
 import type { WorkerOut } from '../captions/whisper.worker';
 import { fmtTime } from '../lib/format';
 
@@ -46,12 +46,14 @@ export function CaptionsDialog({ onClose }: { onClose: () => void }) {
         setPhase(caps.length ? { kind: 'review', caps } : { kind: 'error', message: 'No speech was found.' });
       }
     };
-    worker.postMessage({ audio: samples, model, language });
+    const info = MODELS.find((m) => m.id === model)!;
+    worker.postMessage({ audio: samples, model, language: info.teluguOnly ? 'telugu' : language, wasmQ8Only: info.wasmQ8Only });
   }
 
   function apply(caps: Caption[]) {
     const [, H] = RESOLUTIONS[project.aspect];
-    useEditor.getState().addCaptions(caps, { ...CAPTION_STYLES[style] }, Math.round(H * 0.34));
+    const telugu = language === 'telugu' || MODELS.find((m) => m.id === model)?.teluguOnly || caps.some((c) => /[\u0C00-\u0C7F]/.test(c.text));
+    useEditor.getState().addCaptions(caps, { ...CAPTION_STYLES[style], ...(telugu ? { font: TELUGU_FONT } : {}) }, Math.round(H * 0.34));
     onClose();
   }
 
@@ -71,13 +73,19 @@ export function CaptionsDialog({ onClose }: { onClose: () => void }) {
         {phase.kind === 'setup' && (
           <>
             <div className="opt"><span>Language</span>
-              <select value={language ?? ''} onChange={(e) => setLanguage(e.target.value || null)}>
+              <select value={language ?? ''} onChange={(e) => {
+                const v = e.target.value || null;
+                setLanguage(v);
+                // Telugu gets the Telugu-trained model by default; other languages can't use it
+                if (v === 'telugu') setModel(MODELS.find((m) => m.teluguOnly)!.id);
+                else if (MODELS.find((m) => m.id === model)?.teluguOnly) setModel(MODELS[1].id);
+              }}>
                 {LANGUAGES.map(([v, n]) => <option key={n} value={v ?? ''}>{n}</option>)}
               </select>
             </div>
             <div className="opt"><span>Model</span>
               <div className="seg">
-                {MODELS.map((m) => <button key={m.id} title={m.note} className={model === m.id ? 'on' : ''} onClick={() => setModel(m.id)}>{m.name}</button>)}
+                {MODELS.filter((m) => !m.teluguOnly || language === 'telugu').map((m) => <button key={m.id} title={m.note} className={model === m.id ? 'on' : ''} onClick={() => setModel(m.id)}>{m.name}</button>)}
               </div>
             </div>
             <div className="summary">{MODELS.find((m) => m.id === model)!.note}. Runs on your computer; your audio is never uploaded.</div>

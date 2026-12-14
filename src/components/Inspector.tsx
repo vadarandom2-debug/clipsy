@@ -4,7 +4,9 @@ import { DEFAULT_FILTER, DEFAULT_TRANSFORM, FILTER_PRESETS, type Clip, type Filt
 import { isStill, maxDuration, speedOf } from '../lib/clip';
 
 const FONTS = [
-  ['Inter, system-ui, sans-serif', 'Sans'],
+  ['Inter, "Anek Telugu", system-ui, sans-serif', 'Sans'],
+  ['"Anek Telugu", sans-serif', 'Anek Telugu (తెలుగు)'],
+  ['"Noto Sans Telugu", sans-serif', 'Noto Telugu (తెలుగు)'],
   ['Georgia, serif', 'Serif'],
   ['"Courier New", monospace', 'Mono'],
   ['Impact, "Arial Black", sans-serif', 'Impact'],

@@ -71,7 +71,7 @@ export interface TextStyle {
 
 export const DEFAULT_TEXT: TextStyle = {
   content: 'Your text',
-  font: 'Inter, system-ui, sans-serif',
+  font: 'Inter, "Anek Telugu", system-ui, sans-serif',
   size: 96,
   color: '#ffffff',
   weight: 800,
