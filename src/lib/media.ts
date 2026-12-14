@@ -41,6 +41,12 @@ export async function importFile(file: File): Promise<MediaItem | null> {
       el.onloadedmetadata = () => res();
       el.onerror = () => rej(new Error('Cannot read ' + file.name));
     });
+    if (!isFinite(el.duration)) {
+      // some WebM files report Infinity until seeked to the end
+      el.currentTime = 1e7;
+      await new Promise((r) => (el.ondurationchange = r));
+      el.currentTime = 0;
+    }
     item.duration = el.duration;
     if (el instanceof HTMLVideoElement) {
       item.width = el.videoWidth;

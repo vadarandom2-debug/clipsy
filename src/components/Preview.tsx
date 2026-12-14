@@ -50,7 +50,7 @@ export function Preview() {
   return (
     <section className="preview">
       <div className="stage-wrap">
-        <div className="stage" style={{ aspectRatio: String(ratio) }}>
+        <div className="stage" style={{ aspectRatio: String(ratio), ['--r' as string]: ratio }}>
           {active.map(({ c, t, z, m }) => (
             <Layer key={c.id} clip={c} media={m} z={z} muted={t.muted} audioOnly={t.kind === 'audio'} />
           ))}

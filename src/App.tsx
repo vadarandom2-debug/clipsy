@@ -41,7 +41,8 @@ function useAutosave() {
 function useShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).matches('input, select, textarea')) return;
+      const tgt = e.target as HTMLElement | null;
+      if (tgt?.matches?.('input, select, textarea')) return;
       const s = useEditor.getState();
       const mod = e.metaKey || e.ctrlKey;
       if (e.code === 'Space') { e.preventDefault(); s.setPlaying(!s.playing); }

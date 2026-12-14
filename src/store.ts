@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import { nanoid } from 'nanoid';
+import { current, isDraft } from 'immer';
 import type { Aspect, Clip, MediaItem, Project, Track } from './types';
 
 const newProject = (): Project => ({
@@ -48,7 +49,7 @@ interface State {
   redo: () => void;
 }
 
-const clone = (p: Project) => structuredClone(p) as Project;
+const clone = (p: Project) => structuredClone(isDraft(p) ? current(p) : p) as Project;
 
 export function findClip(p: Project, id: string) {
   for (const t of p.tracks) {
