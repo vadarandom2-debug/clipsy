@@ -336,3 +336,12 @@ export const AspectIcon = ({ r, ...p }: P & { r: '16:9' | '9:16' | '1:1' }) => {
     </Svg>
   );
 };
+export const SecKey = (p: P) => (
+  <Svg {...p} size={14}><rect x="3" y="4" width="18" height="16" rx="3" stroke={G} /><path d="M12 8a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM8 20c0-3 2-5 4-5s4 2 4 5" /></Svg>
+);
+export const SecBlend = (p: P) => (
+  <Svg {...p} size={14}><circle cx="9" cy="10" r="5.5" /><circle cx="15" cy="14" r="5.5" stroke={G} /></Svg>
+);
+export const Dropper = (p: P) => (
+  <Svg {...p}><path d="m14 7 3 3-8.5 8.5H5.5v-3z" /><path d="M13 6l1.8-1.8a2.1 2.1 0 0 1 3 3L16 9z" fill={G} stroke="none" /></Svg>
+);

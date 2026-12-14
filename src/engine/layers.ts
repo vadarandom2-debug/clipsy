@@ -20,7 +20,7 @@ export function collectLayers(p: Project, t: number, W: number, H: number, src: 
       if (t < clip.start || t >= clip.start + clip.duration) continue;
       const base = clip.transform ?? DEFAULT_TRANSFORM;
       const transform = { ...base, opacity: base.opacity * fadeAt(clip, t) };
-      const common = { transform, filter: clip.filter, clipId: clip.id };
+      const common = { transform, filter: clip.filter, chroma: clip.chroma, blend: clip.blend, clipId: clip.id };
       if (clip.text) {
         const cv = src.text.get(clip.id, clip.text, W);
         // text is drawn at its natural pixel size: undo the compositor's fit-to-frame

@@ -34,10 +34,23 @@ export interface Clip {
   fadeIn?: number; // seconds
   fadeOut?: number; // seconds
   filter?: Filter;
+  chroma?: Chroma; // green-screen key
+  blend?: BlendMode;
   text?: TextStyle; // present => this is a text clip (mediaId is TEXT_MEDIA)
 }
 
 export const TEXT_MEDIA = 'text';
+
+export interface Chroma {
+  color: string; // key colour, #rrggbb
+  similarity: number; // 0..1, how close to the key gets removed
+  smoothness: number; // 0..1, soft edge width
+  spill: number; // 0..1, remove green/blue fringe
+}
+export const DEFAULT_CHROMA: Chroma = { color: '#00ff00', similarity: 0.4, smoothness: 0.08, spill: 0.5 };
+
+export const BLEND_MODES = ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'add', 'difference', 'soft light', 'color dodge'] as const;
+export type BlendMode = (typeof BLEND_MODES)[number];
 
 export interface Filter {
   brightness: number; // -1..1

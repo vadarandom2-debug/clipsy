@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEditor, findClip } from '../store';
-import { DEFAULT_FILTER, DEFAULT_TRANSFORM, FILTER_PRESETS, type Clip, type Filter, type TextStyle, type Transform } from '../types';
+import { BLEND_MODES, DEFAULT_CHROMA, type Chroma, DEFAULT_FILTER, DEFAULT_TRANSFORM, FILTER_PRESETS, type Clip, type Filter, type TextStyle, type Transform } from '../types';
 import { isStill, maxDuration, speedOf } from '../lib/clip';
 import * as I from './Icons';
 
@@ -69,6 +69,7 @@ export function Inspector() {
   const t: Transform = clip.transform ?? DEFAULT_TRANSFORM;
   const flt: Filter = clip.filter ?? DEFAULT_FILTER;
   const setT = (p: Partial<Transform>) => live(clip.id, { transform: { ...t, ...p } });
+  const setK = (p: Partial<Chroma>) => live(clip.id, { chroma: { ...(clip.chroma ?? DEFAULT_CHROMA), ...p } });
   const setF = (p: Partial<Filter>) => live(clip.id, { filter: { ...flt, ...p } });
   const setText = (p: Partial<TextStyle>) => live(clip.id, { text: { ...clip.text!, ...p } });
   const sp = speedOf(clip);
@@ -158,6 +159,47 @@ export function Inspector() {
             <Slider label="Contrast" value={flt.contrast} min={0} max={2} onChange={(v) => setF({ contrast: v })} />
             <Slider label="Saturation" value={flt.saturation} min={0} max={2} onChange={(v) => setF({ saturation: v })} />
             <Slider label="Warmth" value={flt.temperature} min={-1} max={1} onChange={(v) => setF({ temperature: v })} />
+          </Section>
+        )}
+
+        {visual && !clip.text && (
+          <Section title="Green screen" icon={<I.SecKey />}
+            action={<button role="switch" aria-checked={!!clip.chroma} className={'switch' + (clip.chroma ? ' on' : '')} title="Remove background colour"
+              onClick={() => { checkpoint(); live(clip.id, { chroma: clip.chroma ? undefined : DEFAULT_CHROMA }); }}><i /></button>}>
+            {clip.chroma ? (
+              <>
+                <div className="keyrow">
+                  {[['#00ff00', 'Green'], ['#0047ff', 'Blue']].map(([c, n]) => (
+                    <button key={c} className={'swatch' + (clip.chroma!.color === c ? ' on' : '')} style={{ ['--c' as string]: c }} onClick={() => { checkpoint(); setK({ color: c }); }}>{n}</button>
+                  ))}
+                  <label className="swatch custom" title="Any colour"><input type="color" value={clip.chroma.color} onPointerDown={checkpoint} onChange={(e) => setK({ color: e.target.value })} />Custom</label>
+                  {'EyeDropper' in window && (
+                    <button className="swatch pick" title="Pick the background colour from anywhere on screen (tip: pick from the media thumbnail)" onClick={async () => {
+                      try {
+                        const r = await new (window as unknown as { EyeDropper: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper().open();
+                        checkpoint(); setK({ color: r.sRGBHex });
+                      } catch { /* cancelled */ }
+                    }}><I.Dropper size={13} /></button>
+                  )}
+                </div>
+                <Slider label="Strength" value={clip.chroma.similarity} min={0} max={1} fmt={pct} onChange={(v) => setK({ similarity: v })} />
+                <Slider label="Edge soft" value={clip.chroma.smoothness} min={0} max={0.5} fmt={pct} onChange={(v) => setK({ smoothness: v })} />
+                <Slider label="Spill" value={clip.chroma.spill} min={0} max={1} fmt={pct} onChange={(v) => setK({ spill: v })} />
+              </>
+            ) : <div className="hint small">Turn on to remove a green or blue background. Put the clip on a track above your background footage.</div>}
+          </Section>
+        )}
+
+        {visual && (
+          <Section title="Blend" icon={<I.SecBlend />}>
+            <div className="blend-grid">
+              {BLEND_MODES.map((b) => (
+                <button key={b} className={(clip.blend ?? 'normal') === b ? 'on' : ''} onClick={() => { checkpoint(); live(clip.id, { blend: b === 'normal' ? undefined : b }); }}>
+                  <i className={'bm bm-' + b.replace(' ', '-')} />{b}
+                </button>
+              ))}
+            </div>
+            <Slider label="Opacity" value={t.opacity} min={0} max={1} fmt={pct} onChange={(v) => setT({ opacity: v })} />
           </Section>
         )}
 

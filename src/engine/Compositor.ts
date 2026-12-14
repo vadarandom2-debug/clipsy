@@ -1,4 +1,4 @@
-import { DEFAULT_FILTER, type Filter, type Transform } from '../types';
+import { BLEND_MODES, DEFAULT_FILTER, type BlendMode, type Chroma, type Filter, type Transform } from '../types';
 
 export interface Layer {
   source: TexImageSource;
@@ -7,6 +7,8 @@ export interface Layer {
   height: number;
   transform: Transform;
   filter?: Filter;
+  chroma?: Chroma;
+  blend?: BlendMode;
   clipId?: string;
 }
 
@@ -30,17 +32,51 @@ void main() {
 const FS = `#version 300 es
 precision mediump float;
 in vec2 v_uv;
-uniform sampler2D u_tex;
+uniform sampler2D u_tex, u_back;
 uniform float u_opacity, u_bright, u_contrast, u_sat, u_temp;
+uniform int u_blend;
+uniform vec2 u_view;
+uniform float u_key, u_sim, u_smooth, u_spill;
+uniform vec3 u_keyc;
 out vec4 outColor;
+vec2 chroma(vec3 c) { // YCbCr chroma plane
+  return vec2(-0.1687 * c.r - 0.3313 * c.g + 0.5 * c.b, 0.5 * c.r - 0.4187 * c.g - 0.0813 * c.b);
+}
+float sl(float b, float s) {
+  return s < 0.5 ? b - (1.0 - 2.0 * s) * b * (1.0 - b)
+    : b + (2.0 * s - 1.0) * ((b < 0.25 ? ((16.0 * b - 12.0) * b + 4.0) * b : sqrt(b)) - b);
+}
+vec3 blendOp(vec3 b, vec3 s) {
+  if (u_blend == 1) return b * s;
+  if (u_blend == 2) return 1.0 - (1.0 - b) * (1.0 - s);
+  if (u_blend == 3) return mix(2.0 * b * s, 1.0 - 2.0 * (1.0 - b) * (1.0 - s), step(0.5, b));
+  if (u_blend == 4) return min(b, s);
+  if (u_blend == 5) return max(b, s);
+  if (u_blend == 6) return min(b + s, 1.0);
+  if (u_blend == 7) return abs(b - s);
+  if (u_blend == 8) return vec3(sl(b.r, s.r), sl(b.g, s.g), sl(b.b, s.b));
+  if (u_blend == 9) return min(b / max(1.0 - s, 1e-3), 1.0);
+  return s;
+}
 void main() {
   vec4 c = texture(u_tex, v_uv);
+  if (u_key > 0.5) {
+    float d = distance(chroma(c.rgb), chroma(u_keyc)) * 2.2;
+    float a = smoothstep(u_sim, u_sim + max(u_smooth, 1e-3), d);
+    // spill: pull fringe pixels toward grey so no green halo remains
+    float sp = (1.0 - smoothstep(u_sim, u_sim + 0.35, d)) * u_spill;
+    float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+    c.rgb = mix(c.rgb, vec3(l), sp);
+    c.a *= a;
+  }
   vec3 rgb = c.rgb + u_bright;
   rgb = (rgb - 0.5) * u_contrast + 0.5;
   float l = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
   rgb = mix(vec3(l), rgb, u_sat);
   rgb += vec3(0.12, 0.03, -0.12) * u_temp;
-  outColor = vec4(clamp(rgb, 0.0, 1.0), c.a * u_opacity);
+  rgb = clamp(rgb, 0.0, 1.0);
+  if (u_blend > 0) rgb = blendOp(texture(u_back, gl_FragCoord.xy / u_view).rgb, rgb);
+  outColor = vec4(rgb, c.a * u_opacity);
 }`;
 
 function compile(gl: WebGL2RenderingContext, type: number, src: string) {
@@ -57,6 +93,8 @@ export class Compositor {
   private prog: WebGLProgram;
   private u: Record<string, WebGLUniformLocation>;
   private textures = new WeakMap<object, WebGLTexture>();
+  private back: WebGLTexture | null = null; // copy of what's drawn so far, for blend modes
+  private backSize = '';
 
   readonly canvas: HTMLCanvasElement | OffscreenCanvas;
 
@@ -71,7 +109,7 @@ export class Compositor {
     gl.linkProgram(p);
     this.prog = p;
     this.u = Object.fromEntries(
-      ['u_res', 'u_center', 'u_size', 'u_rot', 'u_tex', 'u_opacity', 'u_bright', 'u_contrast', 'u_sat', 'u_temp'].map((n) => [n, gl.getUniformLocation(p, n)!]),
+      ['u_res', 'u_center', 'u_size', 'u_rot', 'u_tex', 'u_opacity', 'u_bright', 'u_contrast', 'u_sat', 'u_temp', 'u_back', 'u_blend', 'u_view', 'u_key', 'u_sim', 'u_smooth', 'u_spill', 'u_keyc'].map((n) => [n, gl.getUniformLocation(p, n)!]),
     );
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -112,6 +150,25 @@ export class Compositor {
     return tex;
   }
 
+  /** Copy the framebuffer so far into texture unit 1 (read by blend modes). */
+  private snapshotBackdrop() {
+    const gl = this.gl, w = this.canvas.width, h = this.canvas.height;
+    gl.activeTexture(gl.TEXTURE1);
+    if (!this.back) {
+      this.back = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.back);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    } else gl.bindTexture(gl.TEXTURE_2D, this.back);
+    if (this.backSize !== w + 'x' + h) {
+      gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, w, h, 0);
+      this.backSize = w + 'x' + h;
+    } else gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
   /**
    * Draw layers. Positions are in logical pixels (logicalW×logicalH, the
    * project resolution); the canvas may be any size with the same aspect,
@@ -127,6 +184,8 @@ export class Compositor {
     gl.useProgram(this.prog);
     gl.uniform2f(this.u.u_res, W, H);
     gl.uniform1i(this.u.u_tex, 0);
+    gl.uniform1i(this.u.u_back, 1);
+    gl.uniform2f(this.u.u_view, this.canvas.width, this.canvas.height);
     gl.activeTexture(gl.TEXTURE0);
     for (const l of layers) {
       if (!l.width || !l.height || l.transform.opacity <= 0) continue;
@@ -141,6 +200,18 @@ export class Compositor {
       gl.uniform1f(this.u.u_contrast, f.contrast);
       gl.uniform1f(this.u.u_sat, f.saturation);
       gl.uniform1f(this.u.u_temp, f.temperature);
+      const k = l.chroma;
+      gl.uniform1f(this.u.u_key, k ? 1 : 0);
+      if (k) {
+        const n = parseInt(k.color.slice(1), 16);
+        gl.uniform3f(this.u.u_keyc, (n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+        gl.uniform1f(this.u.u_sim, k.similarity);
+        gl.uniform1f(this.u.u_smooth, k.smoothness);
+        gl.uniform1f(this.u.u_spill, k.spill);
+      }
+      const bi = l.blend ? BLEND_MODES.indexOf(l.blend) : 0;
+      gl.uniform1i(this.u.u_blend, Math.max(0, bi));
+      if (bi > 0) this.snapshotBackdrop();
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (l.clipId) rects.push({ clipId: l.clipId, cx: W / 2 + l.transform.x, cy: H / 2 + l.transform.y, w: l.width * fit, h: l.height * fit, rotation: l.transform.rotation });
     }
