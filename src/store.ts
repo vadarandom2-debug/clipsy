@@ -1,0 +1,171 @@
+import { create } from 'zustand';
+import { immer } from 'zustand/middleware/immer';
+import { nanoid } from 'nanoid';
+import type { Aspect, Clip, MediaItem, Project, Track } from './types';
+
+const newProject = (): Project => ({
+  id: nanoid(10),
+  name: 'Untitled project',
+  aspect: '16:9',
+  media: [],
+  tracks: [
+    { id: nanoid(8), kind: 'video', name: 'Video 1', clips: [] },
+    { id: nanoid(8), kind: 'audio', name: 'Audio 1', clips: [] },
+  ],
+  updatedAt: Date.now(),
+});
+
+interface State {
+  project: Project;
+  past: Project[];
+  future: Project[];
+  time: number;
+  playing: boolean;
+  zoom: number; // px per second
+  selectedClipId: string | null;
+
+  // non-history
+  setTime: (t: number) => void;
+  setPlaying: (p: boolean) => void;
+  setZoom: (z: number) => void;
+  select: (id: string | null) => void;
+  loadProject: (p: Project) => void;
+  resetProject: () => void;
+
+  // history-tracked
+  rename: (name: string) => void;
+  setAspect: (a: Aspect) => void;
+  addMedia: (m: MediaItem) => void;
+  removeMedia: (id: string) => void;
+  addClip: (trackId: string, mediaId: string, start: number) => void;
+  updateClip: (id: string, patch: Partial<Clip>, record?: boolean) => void;
+  moveClip: (id: string, trackId: string, start: number) => void;
+  splitAtPlayhead: () => void;
+  deleteSelected: () => void;
+  addTrack: (kind: Track['kind']) => void;
+  checkpoint: () => void;
+  undo: () => void;
+  redo: () => void;
+}
+
+const clone = (p: Project) => structuredClone(p) as Project;
+
+export function findClip(p: Project, id: string) {
+  for (const t of p.tracks) {
+    const c = t.clips.find((c) => c.id === id);
+    if (c) return { track: t, clip: c };
+  }
+  return null;
+}
+
+export function projectDuration(p: Project) {
+  let d = 0;
+  for (const t of p.tracks) for (const c of t.clips) d = Math.max(d, c.start + c.duration);
+  return d;
+}
+
+export const useEditor = create<State>()(
+  immer((set, get) => {
+    const commit = (fn: (p: Project) => void) =>
+      set((s) => {
+        s.past.push(clone(s.project as Project));
+        if (s.past.length > 100) s.past.shift();
+        s.future = [];
+        fn(s.project as Project);
+        s.project.updatedAt = Date.now();
+      });
+
+    return {
+      project: newProject(),
+      past: [],
+      future: [],
+      time: 0,
+      playing: false,
+      zoom: 60,
+      selectedClipId: null,
+
+      setTime: (t) => set((s) => void (s.time = Math.max(0, t))),
+      setPlaying: (p) => set((s) => void (s.playing = p)),
+      setZoom: (z) => set((s) => void (s.zoom = Math.min(400, Math.max(10, z)))),
+      select: (id) => set((s) => void (s.selectedClipId = id)),
+      loadProject: (p) => set((s) => {
+        s.project = p; s.past = []; s.future = []; s.time = 0; s.selectedClipId = null;
+      }),
+      resetProject: () => get().loadProject(newProject()),
+
+      rename: (name) => commit((p) => void (p.name = name)),
+      setAspect: (a) => commit((p) => void (p.aspect = a)),
+      addMedia: (m) => commit((p) => void p.media.push(m)),
+      removeMedia: (id) => commit((p) => {
+        p.media = p.media.filter((m) => m.id !== id);
+        for (const t of p.tracks) t.clips = t.clips.filter((c) => c.mediaId !== id);
+      }),
+      addClip: (trackId, mediaId, start) => commit((p) => {
+        const m = p.media.find((m) => m.id === mediaId);
+        const t = p.tracks.find((t) => t.id === trackId);
+        if (!m || !t) return;
+        t.clips.push({ id: nanoid(8), mediaId, start: Math.max(0, start), in: 0, duration: m.duration });
+      }),
+      updateClip: (id, patch, record = true) => {
+        const apply = (p: Project) => { const f = findClip(p, id); if (f) Object.assign(f.clip, patch); };
+        if (record) commit(apply);
+        else set((s) => apply(s.project as Project));
+      },
+      moveClip: (id, trackId, start) => set((s) => {
+        const p = s.project as Project;
+        const f = findClip(p, id);
+        const to = p.tracks.find((t) => t.id === trackId);
+        if (!f || !to) return;
+        f.clip.start = Math.max(0, start);
+        if (f.track.id !== to.id) {
+          f.track.clips = f.track.clips.filter((c) => c.id !== id);
+          to.clips.push(f.clip);
+        }
+      }),
+      splitAtPlayhead: () => {
+        const { selectedClipId, time, project } = get();
+        const targets = selectedClipId
+          ? [selectedClipId]
+          : project.tracks.flatMap((t) => t.clips.filter((c) => time > c.start && time < c.start + c.duration).map((c) => c.id));
+        if (!targets.length) return;
+        commit((p) => {
+          for (const id of targets) {
+            const f = findClip(p, id);
+            if (!f) continue;
+            const c = f.clip;
+            const cut = time - c.start;
+            if (cut <= 0.05 || cut >= c.duration - 0.05) continue;
+            f.track.clips.push({ id: nanoid(8), mediaId: c.mediaId, start: time, in: c.in + cut, duration: c.duration - cut });
+            c.duration = cut;
+          }
+        });
+      },
+      deleteSelected: () => {
+        const id = get().selectedClipId;
+        if (!id) return;
+        commit((p) => { for (const t of p.tracks) t.clips = t.clips.filter((c) => c.id !== id); });
+        set((s) => void (s.selectedClipId = null));
+      },
+      addTrack: (kind) => commit((p) => {
+        const n = p.tracks.filter((t) => t.kind === kind).length + 1;
+        const t: Track = { id: nanoid(8), kind, name: `${kind === 'video' ? 'Video' : 'Audio'} ${n}`, clips: [] };
+        if (kind === 'video') p.tracks.unshift(t); else p.tracks.push(t);
+      }),
+      checkpoint: () => set((s) => {
+        s.past.push(clone(s.project as Project)); s.future = [];
+      }),
+      undo: () => set((s) => {
+        const prev = s.past.pop();
+        if (!prev) return;
+        s.future.push(clone(s.project as Project));
+        s.project = prev;
+      }),
+      redo: () => set((s) => {
+        const next = s.future.pop();
+        if (!next) return;
+        s.past.push(clone(s.project as Project));
+        s.project = next;
+      }),
+    };
+  }),
+);

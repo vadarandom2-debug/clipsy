@@ -1,0 +1,63 @@
+import { useRef, useState } from 'react';
+import { useEditor } from '../store';
+import { importFile } from '../lib/media';
+import { deleteMediaBlob } from '../lib/storage';
+import { fmtTime } from '../lib/format';
+
+export function MediaBin() {
+  const media = useEditor((s) => s.project.media);
+  const { addMedia, removeMedia } = useEditor.getState();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(0);
+  const [over, setOver] = useState(false);
+
+  async function handle(files: FileList | null) {
+    if (!files) return;
+    for (const f of Array.from(files)) {
+      setBusy((b) => b + 1);
+      try {
+        const m = await importFile(f);
+        if (m) addMedia(m);
+      } catch (e) {
+        alert((e as Error).message);
+      } finally {
+        setBusy((b) => b - 1);
+      }
+    }
+  }
+
+  return (
+    <aside
+      className={'panel media-bin' + (over ? ' over' : '')}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true); } }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); handle(e.dataTransfer.files); }}
+    >
+      <div className="panel-head">
+        <span>Media</span>
+        <button onClick={() => input.current?.click()}>+ Import</button>
+        <input ref={input} type="file" multiple hidden accept="video/*,audio/*,image/*"
+          onChange={(e) => { handle(e.target.files); e.target.value = ''; }} />
+      </div>
+      {busy > 0 && <div className="hint">Importing {busy}…</div>}
+      {!media.length && !busy && (
+        <div className="empty" onClick={() => input.current?.click()}>
+          Drop videos, audio or images here
+        </div>
+      )}
+      <div className="media-grid">
+        {media.map((m) => (
+          <div key={m.id} className="media-item" draggable
+            onDragStart={(e) => e.dataTransfer.setData('clipsy/media', m.id)} title={m.name}>
+            <div className="thumb">
+              {m.thumb ? <img src={m.thumb} alt="" /> : <span className="icon">{m.kind === 'audio' ? '♪' : '▣'}</span>}
+              <span className="dur">{fmtTime(m.duration)}</span>
+              <button className="x" onClick={() => { removeMedia(m.id); deleteMediaBlob(m.id); }}>×</button>
+            </div>
+            <div className="name">{m.name}</div>
+          </div>
+        ))}
+      </div>
+    </aside>
+  );
+}
