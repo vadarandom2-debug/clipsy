@@ -92,3 +92,4 @@ button.primary { background: linear-gradient(135deg, var(--accent), var(--accent
 .wave { position: absolute; left: 0; top: 0; pointer-events: none; }
 .wave-band { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: #0005; pointer-events: none; }
 .clip-name { position: absolute; left: 0; top: 0; border-radius: 0 0 4px 0; }
+.fps { position: absolute; right: 8px; top: 8px; font-size: 10px; background: #000a; padding: 2px 6px; border-radius: 4px; color: #9f9; font-variant-numeric: tabular-nums; }

@@ -1,30 +1,11 @@
 import { useEffect } from 'react';
-import { useEditor, projectDuration } from './store';
+import { useEditor } from './store';
 import { loadLastProject, saveProject } from './lib/storage';
 import { TopBar } from './components/TopBar';
 import { MediaBin } from './components/MediaBin';
 import { Preview } from './components/Preview';
 import { Inspector } from './components/Inspector';
 import { Timeline } from './components/Timeline';
-
-function usePlaybackClock() {
-  const playing = useEditor((s) => s.playing);
-  useEffect(() => {
-    if (!playing) return;
-    let last = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const st = useEditor.getState();
-      const t = st.time + (now - last) / 1000;
-      last = now;
-      if (t >= projectDuration(st.project)) { st.setPlaying(false); st.setTime(projectDuration(st.project)); return; }
-      st.setTime(t);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [playing]);
-}
 
 function useAutosave() {
   useEffect(() => {
@@ -63,7 +44,6 @@ function useShortcuts() {
 }
 
 export default function App() {
-  usePlaybackClock();
   useAutosave();
   useShortcuts();
   return (
